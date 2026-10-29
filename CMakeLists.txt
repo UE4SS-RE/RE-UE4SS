@@ -24,6 +24,9 @@ include(ProjectConfig)      # For centralized project configuration
 include(VersionChecks)      # For compiler and tool version checking
 include(ArchitectureDetection) # For CPU architecture and feature detection
 
+# Example mod options
+option(UE4SS_BUILD_EXAMPLE_MODS "Enable building of UE4SS example mods" OFF)
+
 # Profilers option
 option(UE4SS_PROFILERS "Enable UE4SS profiling features" OFF)
 if(UE4SS_PROFILERS)
@@ -88,6 +91,10 @@ setup_build_configuration()
 # Add subdirectories for dependencies and projects
 add_subdirectory("deps")
 add_subdirectory("cppmods")
+
+if(UE4SS_BUILD_EXAMPLE_MODS)
+    add_subdirectory("examplemods")
+endif()
 
 foreach(project ${PROJECTS})
     add_subdirectory(${project})
