@@ -18,6 +18,9 @@ endif()
 # Add MSVC-specific flags that clang-cl doesn't support
 if(NOT IS_CLANG_CL)
     list(APPEND DEFAULT_COMPILER_FLAGS "/MP" "/Zc:preprocessor")
+else()
+    # UObject compares 'this' to nullptr, which MSVC keeps but Clang removes by default.
+    list(APPEND DEFAULT_COMPILER_FLAGS "-fno-delete-null-pointer-checks")
 endif()
 
 set(DEFAULT_COMPILER_FLAGS ${DEFAULT_COMPILER_FLAGS} PARENT_SCOPE)

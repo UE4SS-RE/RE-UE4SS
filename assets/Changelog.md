@@ -70,6 +70,8 @@ Added CMake option `UE4SS_BUILD_EXAMPLE_MODS` for building the example mods. ([U
 
 Updated the CMake build to use [PolyHook's upstream IAT fix](https://github.com/stevemk14ebr/PolyHook_2_0/pull/229). Existing builds automatically remove the previous UE4SS patch before updating PolyHook. ([UE4SS #1526](https://github.com/UE4SS-RE/RE-UE4SS/pull/1526))
 
+Updated Clang and clang-cl builds to use `-fno-delete-null-pointer-checks`, so they keep the null checks that MSVC builds keep.  
+
 ## Fixes
 
 ### General

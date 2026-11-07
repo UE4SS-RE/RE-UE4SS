@@ -83,13 +83,21 @@ local CLANG_COMPILE_OPTIONS = {
         "-Wno-unknown-pragmas",
         "-Wno-unused-parameter",
         "-fms-extensions",
-        "-Wignored-attributes"
+        "-Wignored-attributes",
+        "-fno-delete-null-pointer-checks"
     },
     ["ldflags"] = {
         "-g"
     },
     ["shflags"] = {
         "-g"
+    }
+}
+
+-- UObject compares 'this' to nullptr, which MSVC keeps but Clang removes by default.
+local CLANG_CL_COMPILE_OPTIONS = {
+    ["cxflags"] = {
+        "-fno-delete-null-pointer-checks"
     }
 }
 
@@ -209,6 +217,7 @@ rule("ue4ss.base")
         mode_builder.apply_compiler_options(target, GNU_COMPILE_OPTIONS, {"gcc", "ld"})
         mode_builder.apply_compiler_options(target, CLANG_COMPILE_OPTIONS, {"clang", "lld"})
         mode_builder.apply_compiler_options(target, MSVC_COMPILE_OPTIONS, { "clang_cl", "cl", "link" })
+        mode_builder.apply_compiler_options(target, CLANG_CL_COMPILE_OPTIONS, { "clang_cl" })
     end)
 
     after_load(function(target)

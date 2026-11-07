@@ -1,6 +1,7 @@
 # We only want -gcodeview on Windows to generate .PDB files.
 # On Linux, this is not relevant, but may cause problems so let's omit this option.
-set(DEFAULT_COMPILER_FLAGS "-g;-fcolor-diagnostics;-Wno-unknown-pragmas;-Wno-unused-parameter;-fms-extensions;-Wignored-attributes")
+# UObject compares 'this' to nullptr, which MSVC keeps but Clang removes by default.
+set(DEFAULT_COMPILER_FLAGS "-g;-fcolor-diagnostics;-Wno-unknown-pragmas;-Wno-unused-parameter;-fms-extensions;-Wignored-attributes;-fno-delete-null-pointer-checks")
 if (CMAKE_HOST_WIN32)
     list(APPEND DEFAULT_COMPILER_FLAGS "-gcodeview")
 endif ()
