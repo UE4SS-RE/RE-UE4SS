@@ -949,10 +949,13 @@ namespace RC::LuaType
                 // to_array->SetArrayMax(0);
             }
 
-            // Remove the table from the stack, as every pusher must do with its value
-            // The for_each_in_table overload used above leaves it there
+            // Remove the table from the stack to remain consistent to the pusher system, if there were no elements
+            // Otherwise it get removed in the end of for_each_in_table loop
             // Other systems might rely on this behavior
-            params.lua.discard_value(table_index);
+            if (!has_elements)
+            {
+                params.lua.discard_value(table_index);
+            }
         };
 
         auto lua_to_memory = [&]() {
@@ -1152,11 +1155,7 @@ namespace RC::LuaType
                         
                 return false;
             });
-
-            // Remove the table from the stack, as every pusher must do with its value
-            // The for_each_in_table overload used above leaves it there
-            params.lua.discard_value(table_index);
-
+            
             // Rehash the set for better performance
             set->Rehash(info.layout,
                        [&](const void* src) -> Unreal::uint32 {
@@ -1354,10 +1353,6 @@ namespace RC::LuaType
 
                 return false;
             });
-
-            // Remove the table from the stack, as every pusher must do with its value
-            // The for_each_in_table overload used above leaves it there
-            params.lua.discard_value(table_index);
 
             map->Rehash(info.layout,
                         [&](const void* src) -> Unreal::uint32 {

@@ -563,7 +563,7 @@ namespace RC::LuaMadeSimple
         RC_LMS_API auto for_each_in_table(const ForEachInTableCallable& callable) const -> void;
 
         // Iterates the table at 'table_index', wherever it is on the stack
-        // Unlike the overload above, it leaves the table on the stack for the caller to remove
+        // Removes the table from the stack when it's done, as the overload above does with a table at index 1
         RC_LMS_API auto for_each_in_table(int32_t table_index, const ForEachInTableCallable& callable) const -> void;
 
         [[nodiscard]] RC_LMS_API auto is_function(int32_t force_index = 1) const -> bool;
