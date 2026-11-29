@@ -170,6 +170,37 @@ namespace RC::LuaType
                 }
             }
         } defer_free{dynamic_unreal_function_data, requires_heap_alloc};
+
+        // ProcessEvent leaves the params for its caller to destroy
+        // Declared after defer_free, so the values are destroyed before their buffer is freed
+        struct DeferDestroyParams
+        {
+            Unreal::UFunction* function{};
+            uint8_t* data{};
+            ~DeferDestroyParams()
+            {
+                for (Unreal::FProperty* param : Unreal::TFieldRange<Unreal::FProperty>(function, Unreal::EFieldIterationFlags::IncludeDeprecated))
+                {
+                    if (!param->HasAnyPropertyFlags(Unreal::CPF_Parm))
+                    {
+                        continue;
+                    }
+
+                    // A container that Lua reads back has to stay, because the elements of its Lua table point into its memory
+                    // A struct can hold a container, so it stays too
+                    bool is_read_back = param->HasAnyPropertyFlags(Unreal::CPF_ReturnParm) ||
+                                        (param->HasAnyPropertyFlags(Unreal::CPF_OutParm) && !param->HasAnyPropertyFlags(Unreal::CPF_ConstParm));
+                    bool can_hold_container = param->IsA<Unreal::FArrayProperty>() || param->IsA<Unreal::FSetProperty>() ||
+                                              param->IsA<Unreal::FMapProperty>() || param->IsA<Unreal::FStructProperty>();
+                    if (is_read_back && can_hold_container)
+                    {
+                        continue;
+                    }
+
+                    param->DestroyValue(&data[param->GetOffset_Internal()]);
+                }
+            }
+        } defer_destroy_params{func, dynamic_unreal_function_data};
         DynamicUnrealFunctionOutParameters dynamic_unreal_function_out_parameters{};
         bool has_out_params{false};
 
