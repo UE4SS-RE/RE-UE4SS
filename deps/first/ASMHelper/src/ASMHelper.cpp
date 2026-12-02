@@ -27,7 +27,15 @@ namespace RC::ASM
         ZyanU64 resolved_address{};
         if (ZYAN_SUCCESS(ZydisCalcAbsoluteAddress(&instruction.raw, &instruction.operands[0], std::bit_cast<ZyanU64>(in_instruction_ptr), &resolved_address)))
         {
-            return std::bit_cast<void*>(resolved_address);
+            if (instruction.operands[0].type == ZYDIS_OPERAND_TYPE_MEMORY)
+            {
+                // jmp/call qword ptr [rip+disp]: the target is the pointer stored at that address
+                return *std::bit_cast<void**>(resolved_address);
+            }
+            else
+            {
+                return std::bit_cast<void*>(resolved_address);
+            }
         }
         else
         {
