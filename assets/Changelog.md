@@ -65,6 +65,8 @@ Fixed a crash when setting a delegate property to a table, such as `PlayerPawn.O
 
 Fixed a crash when setting a struct from a table that holds a struct read from another property, such as `Enveloper.VolumeCurve = { EditorCurveData = Curve.FloatCurve }`. ([UE4SS #1508](https://github.com/UE4SS-RE/RE-UE4SS/pull/1508))  
 
+Fixed setting a struct from a table when the struct has an array, set, or map field: the field was filled from the struct's own table, so `Curve.FloatCurve = { Keys = { ... }, DefaultValue = 7.0 }` wrote no keys and skipped `DefaultValue`. An array of structs that each hold an array field no longer crashes. ([UE4SS #1507](https://github.com/UE4SS-RE/RE-UE4SS/pull/1507))  
+
 ### C++ API
 
 ### BPModLoader
