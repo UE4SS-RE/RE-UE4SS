@@ -65,6 +65,8 @@ Fixed a crash when setting a delegate property to a table, such as `PlayerPawn.O
 
 Fixed a crash when setting a struct from a table that holds a struct read from another property, such as `Enveloper.VolumeCurve = { EditorCurveData = Curve.FloatCurve }`. ([UE4SS #1508](https://github.com/UE4SS-RE/RE-UE4SS/pull/1508))  
 
+Fixed a memory leak when calling a UFunction from Lua: a string, text, array, or struct passed to the call, and a string or text returned from it, was never freed. ([UE4SS #1510](https://github.com/UE4SS-RE/RE-UE4SS/pull/1510))  
+
 ### C++ API
 
 ### BPModLoader
