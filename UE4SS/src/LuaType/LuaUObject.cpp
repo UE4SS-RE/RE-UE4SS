@@ -72,7 +72,24 @@ namespace RC::LuaType
 
     static auto is_uobject_userdata(const LuaMadeSimple::Lua& lua, int32_t index) -> bool
     {
-        return lua.is_userdata(index) && lua.get_userdata<UE4SSBaseObject>(index, true).derives_from_object();
+        // TODO: Rework the type system.
+        //       It's too fragmented, and we can't currently recognize the underlying userdata type with confidence without using strings.
+        //       We should add a new uservalue to be used as a tag, likely an int32 controlled externally by an enum.
+        //       We shouldn't store this inside any of the existing objects as that would cause a breaking layout change, a uservalue avoids this.
+        //       Each type would register this tag during construction.
+        //       We may want sub-types as well to replace the 'dervies_from_<type>' virtuals in UE4SSBaseObject.
+        //       For now though, let's just do the string comparison.
+        if (!lua.is_userdata(index) || lua_getmetatable(lua.get_lua_state(), index) != 1)
+        {
+            return false;
+        }
+        auto metatable = LuaMadeSimple::Lua::Table{lua};
+        const auto metatable_name = metatable.get_string_field("__name");
+        if (metatable_name == "RemoteUnrealParam" || metatable_name == "LocalUnrealParam")
+        {
+            return false;
+        }
+        return lua.get_userdata<UE4SSBaseObject>(index, true).derives_from_object();
     }
 
     static auto is_weak_object_ptr_userdata(const LuaMadeSimple::Lua& lua, int32_t index) -> bool
