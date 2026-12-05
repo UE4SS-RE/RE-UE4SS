@@ -65,6 +65,7 @@
     - [FOutputDevice](./lua-api/classes/foutputdevice.md)
     - [FWeakObjectPtr](./lua-api/classes/fweakobjectptr.md)
     - [UWorld](./lua-api/classes/uworld.md)
+    - [ThreadId](./lua-api/classes/threadid.md)
   - [Global Functions]()
     - [print](./lua-api/global-functions/print.md)
     - [println](./lua-api/global-functions/println.md)
