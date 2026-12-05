@@ -29,8 +29,7 @@ namespace RC::LuaType
         if (lua.is_nil(-1))
         {
             lua.discard_value(-1);
-            // LuaType::Super::construct(lua, lua_object);
-            lua.prepare_new_table();
+            SelfType::construct(lua, lua_object);
             setup_metamethods(lua_object);
             setup_member_functions<LuaMadeSimple::Type::IsFinal::Yes>(table);
             lua.new_metatable<LuaType::UScriptStruct>(metatable_name, lua_object.get_metamethods());
@@ -44,7 +43,7 @@ namespace RC::LuaType
 
     auto UScriptStruct::construct(const LuaMadeSimple::Lua& lua, BaseObject& construct_to) -> const LuaMadeSimple::Lua::Table
     {
-        LuaMadeSimple::Lua::Table table = lua.prepare_new_table();
+        LuaMadeSimple::Lua::Table table = SelfType::construct(lua, construct_to);
 
         setup_member_functions<LuaMadeSimple::Type::IsFinal::No>(table);
 
@@ -101,6 +100,7 @@ namespace RC::LuaType
         });
 
         table.add_pair("IsValid", [](const LuaMadeSimple::Lua& lua) -> int {
+            Output::send(STR("USCRIPTSTRUCT ISVALID IMPL\n"));
             auto& lua_object = lua.get_userdata<UScriptStruct>();
 
             const auto& script_wrapper = lua_object.get_local_cpp_object();

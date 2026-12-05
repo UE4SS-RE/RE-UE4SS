@@ -33,7 +33,7 @@ namespace RC::LuaType
             if (lua.is_nil(-1))
             {
                 lua.discard_value(-1);
-                lua.prepare_new_table();
+                SelfType::construct(lua, lua_object);
                 setup_metamethods(lua_object);
                 setup_member_functions<LuaMadeSimple::Type::IsFinal::Yes>(lua, table);
                 lua.new_metatable<TLuaStringBase>(metatable_name, lua_object.get_metamethods());
@@ -47,7 +47,7 @@ namespace RC::LuaType
 
         static auto construct(const LuaMadeSimple::Lua& lua, BaseClass& construct_to) -> const LuaMadeSimple::Lua::Table
         {
-            LuaMadeSimple::Lua::Table table = LuaMadeSimple::Type::RemoteObject<UnrealStringType>::construct(lua, construct_to);
+            LuaMadeSimple::Lua::Table table = SelfType::construct(lua, construct_to);
 
             setup_member_functions<LuaMadeSimple::Type::IsFinal::No>(lua, table);
 
