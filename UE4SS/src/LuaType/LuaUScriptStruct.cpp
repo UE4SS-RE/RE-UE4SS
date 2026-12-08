@@ -100,7 +100,6 @@ namespace RC::LuaType
         });
 
         table.add_pair("IsValid", [](const LuaMadeSimple::Lua& lua) -> int {
-            Output::send(STR("USCRIPTSTRUCT ISVALID IMPL\n"));
             auto& lua_object = lua.get_userdata<UScriptStruct>();
 
             const auto& script_wrapper = lua_object.get_local_cpp_object();
