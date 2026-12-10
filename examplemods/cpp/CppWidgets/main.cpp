@@ -2,6 +2,7 @@
 //       Palworld
 //       Noro
 //       4.13 test game
+//       Deep Rock Galactic
 //
 //       It's currently been tested and does NOT work in:
 //       None so far
