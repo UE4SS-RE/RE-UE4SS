@@ -1,7 +1,9 @@
 //       It's currently been tested and works in:
 //       5.8 : Noro
+//       5.5 : Cronos The New Dawn
 //       5.1 : Palworld
 //       4.27: Deep Rock Galactic
+//       4.27: Lightyear Frontier
 //       4.13: test game
 //
 //       It's currently been tested and does NOT work in:
