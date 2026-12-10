@@ -67,7 +67,7 @@ Fixed a crash when setting a struct from a table that holds a struct read from a
 
 Fixed setting a struct from a table when the struct has an array, set, or map field: the field was filled from the struct's own table, so `Curve.FloatCurve = { Keys = { ... }, DefaultValue = 7.0 }` wrote no keys and skipped `DefaultValue`. An array of structs that each hold an array field no longer crashes. ([UE4SS #1507](https://github.com/UE4SS-RE/RE-UE4SS/pull/1507))  
 
-Fixed a memory leak when calling a UFunction from Lua: a string, text, array, or struct passed to the call, and a string or text returned from it, was never freed. ([UE4SS #1510](https://github.com/UE4SS-RE/RE-UE4SS/pull/1510))  
+Fixed a memory leak when calling a UFunction from Lua: strings, texts, arrays, and structs passed to the call were never freed, and neither were strings and texts returned from it. ([UE4SS #1510](https://github.com/UE4SS-RE/RE-UE4SS/pull/1510))  
 
 ### C++ API
 

@@ -188,8 +188,8 @@ namespace RC::LuaType
             }
         } defer_free{dynamic_unreal_function_data, requires_heap_alloc};
 
-        // ProcessEvent leaves the params for its caller to destroy
-        // Declared after defer_free, so the values are destroyed before their buffer is freed
+        // ProcessEvent leaves the params for its caller to destroy, so they are destroyed here once the call is done
+        // This is declared after defer_free so that the values are destroyed before their buffer is freed
         struct DeferDestroyParams
         {
             Unreal::UFunction* function{};
@@ -203,8 +203,9 @@ namespace RC::LuaType
                         continue;
                     }
 
-                    // A container that Lua reads back has to stay, because the elements of its Lua table point into its memory
-                    // A struct can hold a container, so it stays too
+                    // A container that Lua reads back is not destroyed, because the elements of its Lua table point into its memory
+                    // A struct that Lua reads back is skipped as well, because it can hold a container
+                    // These values still leak, and freeing them needs a change to how they are handed to Lua
                     bool is_read_back = param->HasAnyPropertyFlags(Unreal::CPF_ReturnParm) ||
                                         (param->HasAnyPropertyFlags(Unreal::CPF_OutParm) && !param->HasAnyPropertyFlags(Unreal::CPF_ConstParm));
                     bool can_hold_container = param->IsA<Unreal::FArrayProperty>() || param->IsA<Unreal::FSetProperty>() ||
