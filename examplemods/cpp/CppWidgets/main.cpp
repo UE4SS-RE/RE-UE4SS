@@ -1,8 +1,8 @@
 //       It's currently been tested and works in:
-//       Palworld
-//       Noro
-//       4.13 test game
-//       Deep Rock Galactic
+//       5.8 : Noro
+//       5.1 : Palworld
+//       4.27: Deep Rock Galactic
+//       4.13: test game
 //
 //       It's currently been tested and does NOT work in:
 //       None so far
