@@ -846,73 +846,92 @@ namespace RC::LuaMadeSimple
         return Table{*this};
     }
 
-    auto Lua::for_each_in_table(const Lua::ForEachInTableCallable& callable) const -> void
+    // Iterates the table at 'table_index' and leaves it on the stack
+    // Both for_each_in_table overloads use this, then remove the table themselves
+    static auto iterate_table(const Lua& lua, int32_t table_index, const Lua::ForEachInTableCallable& callable) -> void
     {
-        ++m_num_tables_being_iterated;
+        lua_State* lua_state = lua.get_lua_state();
 
-        // If there are other values on the stack after the table then everything break
-        // So lets make sure the table is at the top of the stack
-        // 1: table (original table)
+        // Make the index absolute before anything is pushed, so a negative index keeps pointing at the caller's table
+        table_index = lua_absindex(lua_state, table_index);
 
-        // If we're already iterating at able then the table will be at index -2 instead of at index 1
-        lua_pushvalue(get_lua_state(), m_num_tables_being_iterated > 1 ? -2 : 1);
-        // 1: table (original table)
-        // 2: table  (original table, dupe)
+        // Copy the table to the top of the stack, so lua_next can use it at index -2
+        // table_index: table (original table)
+        lua_pushvalue(lua_state, table_index);
+        // table_index: table (original table)
+        // -1: table (original table, dupe)
 
         // Put nil on the top of the stack for lua_next
-        lua_pushnil(get_lua_state());
-        // 1: table (original table)
-        // 2: table (original table, dupe)
-        // 3: nil (key)
+        lua_pushnil(lua_state);
+        // table_index: table (original table)
+        // -2: table (original table, dupe)
+        // -1: nil (key)
 
         // Stack index -2 = table
-        while (lua_next(get_lua_state(), -2) != 0)
+        while (lua_next(lua_state, -2) != 0)
         {
-            // 1: table (original table)
-            // 2: table  (original table, dupe)
-            // 3: number (key)
-            // 4: table (value)
+            // table_index: table (original table)
+            // -3: table (original table, dupe)
+            // -2: number (key)
+            // -1: table (value)
 
             // Put the table key at the top of the stack
             // This is to prevent lua_next from getting confused if the key is a number
-            lua_pushvalue(get_lua_state(), -2);
-            // 1: table (original table)
-            // 2: table  (original table, dupe)
-            // 3: number (key)
-            // 4: table (value)
-            // 5: number (key)
+            lua_pushvalue(lua_state, -2);
+            // table_index: table (original table)
+            // -4: table (original table, dupe)
+            // -3: number (key)
+            // -2: table (value)
+            // -1: number (key)
 
             // No we have access to the table key at index -1 and the table value at -2
             // It's up to the 'callable' to fetch the key/value from the stack
             // This makes dealing with different types easier
             // TODO: Make it so you don't need to pass the 'this' pointer to both the key & value struct
-            LuaTableReference table{.key = {this}, .value = {this}};
+            LuaTableReference table{.key = {&lua}, .value = {&lua}};
             if (callable(table))
             {
-                lua_pop(get_lua_state(), 3);
-                // 1: table (original table)
-                // 2: table  (original table, dupe)
+                lua_pop(lua_state, 3);
+                // table_index: table (original table)
+                // -1: table (original table, dupe)
                 break;
             }
             else
             {
-                lua_pop(get_lua_state(), 2);
-                // 1: table (original table)
-                // 2: table  (original table, dupe)
-                // 3: number (key)
+                lua_pop(lua_state, 2);
+                // table_index: table (original table)
+                // -2: table (original table, dupe)
+                // -1: number (key)
             }
         }
 
-        lua_pop(get_lua_state(), 1);
-        // 1: table (original table)
-        if (m_num_tables_being_iterated <= 1)
+        lua_pop(lua_state, 1);
+        // table_index: table (original table)
+    }
+
+    auto Lua::for_each_in_table(const Lua::ForEachInTableCallable& callable) const -> void
+    {
+        ++m_num_tables_being_iterated;
+
+        // This overload isn't told where its table is
+        // It assumes index 1, or index -2 when called from inside another of its own iterations
+        // The table at index -2 is the outer iteration's value, which the outer iteration pops
+        bool is_nested = m_num_tables_being_iterated > 1;
+        iterate_table(*this, is_nested ? -2 : 1, callable);
+        if (!is_nested)
         {
             lua_remove(get_lua_state(), 1);
         }
 
-        // 1: stack empty
-
         --m_num_tables_being_iterated;
+    }
+
+    auto Lua::for_each_in_table(int32_t table_index, const Lua::ForEachInTableCallable& callable) const -> void
+    {
+        iterate_table(*this, table_index, callable);
+
+        // The stack is as it was before the iteration, so table_index points at the table again
+        lua_remove(get_lua_state(), table_index);
     }
 
     auto Lua::is_function(int32_t force_index) const -> bool

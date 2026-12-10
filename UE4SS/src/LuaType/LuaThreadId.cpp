@@ -21,7 +21,7 @@ namespace RC::LuaType
         if (lua.is_nil(-1))
         {
             lua.discard_value(-1);
-            lua.prepare_new_table();
+            SelfType::construct(lua, lua_object);
             setup_metamethods(lua_object);
             setup_member_functions<LuaMadeSimple::Type::IsFinal::Yes>(table);
             lua.new_metatable<LuaType::ThreadId>(metatable_name, lua_object.get_metamethods());
@@ -35,7 +35,7 @@ namespace RC::LuaType
 
     auto ThreadId::construct(const LuaMadeSimple::Lua& lua, BaseObject& construct_to) -> const LuaMadeSimple::Lua::Table
     {
-        LuaMadeSimple::Lua::Table table = lua.prepare_new_table();
+        LuaMadeSimple::Lua::Table table = SelfType::construct(lua, construct_to);
 
         setup_member_functions<LuaMadeSimple::Type::IsFinal::No>(table);
 
