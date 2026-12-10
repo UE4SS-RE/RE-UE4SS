@@ -378,6 +378,9 @@ bash tools/buildscripts/build.sh --toolchain wine-msvc
 bash tools/buildscripts/build.sh --toolchain wine-clang-cl --build-config Game__Debug__Win64
 ```
 
+Depending on your method of building, you may need to disable precompiled headers: `-DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON`  
+This is known to be a problem when using msvc-wine with CLion.
+
 #### Build Output
 
 Cross-compiled binaries will be in the chosen build directory under `<BuildMode>/bin/`. For example, the manual `xwin-clang-cl` build produces:
