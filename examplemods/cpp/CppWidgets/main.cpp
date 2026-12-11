@@ -143,10 +143,10 @@ public:
                 LogTick(STR("Player controlled character has no movement component\n"));
                 return;
             }
-            LogTick(STR("Getting LastUpdateVelocity\n"));
-            const auto LastUpdateVelocity = CharacterMovementComponent->GetPropValue_LastUpdateVelocity();
+            LogTick(STR("Getting Velocity\n"));
+            const auto Velocity = CharacterMovementComponent->GetPropValue_Velocity();
             LogTick(STR("Setting Text\n"));
-            Text->SetText(FText(fmt::format(STR("{:07.2f}\n{:07.2f}\n{:07.2f}"), LastUpdateVelocity.X(), LastUpdateVelocity.Y(), LastUpdateVelocity.Z())));
+            Text->SetText(FText(fmt::format(STR("{:07.2f}\n{:07.2f}\n{:07.2f}"), Velocity.X(), Velocity.Y(), Velocity.Z())));
         }, { false, false, STR("CppWidgets"), STR("WidgetCreationHook") });
         bPendingWidgetCreation.store(true);
     }
