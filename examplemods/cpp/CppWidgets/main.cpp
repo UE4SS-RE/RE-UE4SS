@@ -122,14 +122,14 @@ public:
                     return;
                 }
                 LogTick(STR("Character: '{}'\n"), Character->GetFullName());
-                const auto CharacterMovementComponent = Character->RC_INTERNAL_BP_GetCharacterMovement();
+                const auto CharacterMovementComponent = Character->GetPropValue_CharacterMovement();
                 if (!CharacterMovementComponent)
                 {
                     Output::send(STR("Player controlled character has no movement component\n"));
                     return;
                 }
                 LogTick(STR("Getting LastUpdateVelocity\n"));
-                const auto LastUpdateVelocity = CharacterMovementComponent->RC_INTERNAL_BP_GetLastUpdateVelocity();
+                const auto LastUpdateVelocity = CharacterMovementComponent->GetPropValue_LastUpdateVelocity();
                 LogTick(STR("Setting Text\n"));
                 Text->SetText(FText(fmt::format(STR("{:07.2f}\n{:07.2f}\n{:07.2f}"), LastUpdateVelocity.X(), LastUpdateVelocity.Y(), LastUpdateVelocity.Z())));
             }
