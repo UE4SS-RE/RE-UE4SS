@@ -51,6 +51,7 @@ TBD
 ## Fixes
 
 ### General
+Fixed six engine hooks and the `FWorldContext` offsets in the custom game configuration for Dune: Awakening. The LoadMap, InitGameState, BeginPlay, EndPlay, `AActor::Tick`, and `UGameViewportClient::Tick` hooks were on the wrong functions, and the `World` of a Lua LoadMap callback was read from the wrong offset. ([UE4SS #1520](https://github.com/UE4SS-RE/RE-UE4SS/pull/1520))  
 
 ### Live View
 
