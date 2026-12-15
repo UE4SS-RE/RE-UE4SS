@@ -46,6 +46,7 @@ namespace RC
         explicit ScopedThreadSynchronizer(ThreadState& state_manager) : m_state_manager{state_manager}
         {
             m_state_manager.underlying.store(ThreadSyncStateValue::WaitForMain);
+            m_state_manager.underlying.notify_one();
             m_state_manager.underlying.wait(ThreadSyncStateValue::WaitForMain);
         }
 
@@ -53,6 +54,7 @@ namespace RC
         {
             m_state_manager.underlying.store(ThreadSyncStateValue::Complete);
             m_state_manager.underlying.notify_one();
+            m_state_manager.underlying.wait(ThreadSyncStateValue::Complete);
         }
     };
 } // namespace RC
