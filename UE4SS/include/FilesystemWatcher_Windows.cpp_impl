@@ -74,8 +74,9 @@ namespace RC
             handles.emplace_back(FindFirstChangeNotificationW(handle_data->path.wstring().c_str(), false, FILE_NOTIFY_CHANGE_LAST_WRITE));
             if (handles.back() == INVALID_HANDLE_VALUE)
             {
-                Output::send<LogLevel::Error>(STR("ERROR: FindFirstChangeNotification function failed.\n"));
-                return;
+                // The handles vector must be identical in size and structure to the m_handles vector.
+                // Check for INVALID_HANDLE_VALUE later when the handles vector is used.
+                continue;
             }
         }
 
@@ -88,6 +89,10 @@ namespace RC
                     return;
                 }
                 const auto& handle = handles[index];
+                if (handle == INVALID_HANDLE_VALUE)
+                {
+                    continue;
+                }
                 auto status = WaitForSingleObject(handle, s_polling_timeout_ms);
                 if (status == WAIT_TIMEOUT || status == WAIT_ABANDONED_0 || status == WAIT_FAILED)
                 {
