@@ -1,3 +1,13 @@
+/*
+ * A synchronization helper for one thread to another.
+ * Do not use "for many threads to one thread" operations.
+ *
+ * In the context of UE4SS, it's very difficult to use these helpers from Lua because it can be deadlocked by the Lua game thread mutexes.
+ * You can use RegisterKeyBindAsync to sync between the game thread and a Lua keybind,
+ * but you must still be very careful because if the Lua callback interacts with the game thread, even via ExecuteInGameThread, a deadlock will happen.
+ * Therefore, only use RegisterKeyBindAsync to trigger your C++ code, never do other things in its callback.
+ */
+
 #pragma once
 
 #include <functional>
