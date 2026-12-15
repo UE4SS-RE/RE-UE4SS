@@ -12,6 +12,7 @@
 
 #include <functional>
 #include <atomic>
+#include <Common.hpp>
 
 namespace RC
 {
@@ -23,7 +24,7 @@ namespace RC
         Complete = 2,
     };
 
-    struct ThreadState
+    struct RC_UE4SS_API ThreadState
     {
         std::atomic<ThreadSyncStateValue> underlying{ThreadSyncStateValue::Idle};
 
@@ -41,13 +42,13 @@ namespace RC
 
     // Force the current thread to block until the main thread replies, and then execute the provided function.
     using SyncExecutionFunc = std::function<void()>;
-    auto sync_and_execute(ThreadState& state_manager, const SyncExecutionFunc& callable) -> void;
+    RC_UE4SS_API auto sync_and_execute(ThreadState& state_manager, const SyncExecutionFunc& callable) -> void;
 
     // Block the current thread if another thread has requested it.
-    auto process_sync_request(ThreadState& state_manager) -> void;
+    RC_UE4SS_API auto process_sync_request(ThreadState& state_manager) -> void;
 
     // Same as 'sync_and_execute', but using RAII instead of providing a function.
-    class ScopedThreadSynchronizer
+    class RC_UE4SS_API ScopedThreadSynchronizer
     {
       private:
         ThreadState& m_state_manager;
