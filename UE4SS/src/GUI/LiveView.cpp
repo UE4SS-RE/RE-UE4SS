@@ -677,7 +677,7 @@ namespace RC::GUI
             if (container_it != LiveView::s_watch_containers.end())
             {
                 auto& vec = container_it->second;
-                vec.erase(std::remove(vec.begin(), vec.end(), &watch), vec.end());
+                std::erase(vec, &watch);
                 if (vec.empty())
                 {
                     LiveView::s_watch_containers.erase(container_it);
@@ -685,12 +685,9 @@ namespace RC::GUI
             }
 
             // Erase from s_watches (destroys the Watch via unique_ptr)
-            LiveView::s_watches.erase(std::remove_if(LiveView::s_watches.begin(),
-                                                      LiveView::s_watches.end(),
-                                                      [&](const auto& ptr) {
-                                                          return ptr.get() == &watch;
-                                                      }),
-                                       LiveView::s_watches.end());
+            std::erase_if(LiveView::s_watches, [&](const auto& ptr) {
+                return ptr.get() == &watch;
+            });
         }
 
         // Update disk outside the lock since save_watches_to_disk acquires it
