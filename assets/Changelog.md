@@ -14,6 +14,8 @@ TBD
 
 ### Live View
 
+Added right-click context menu to rows in the LiveView Watches table to remove watches and clear history. ([UE4SS #1469](https://github.com/UE4SS-RE/RE-UE4SS/pull/1469))
+
 ### Lua Debugger
 
 ### UHT Dumper
@@ -219,8 +221,6 @@ Added ability to call UFunctions directly from the GUI. ([UE4SS #851](https://gi
 Added highlights for properties matching the `Has property` and `Has property of type` filters ([UE4SS #1089](https://github.com/UE4SS-RE/RE-UE4SS/pull/1089))
 
 Added a `Dump as JSON` button for individual objects, located next to the `Find functions` button ([UE4SS #1112](https://github.com/UE4SS-RE/RE-UE4SS/pull/1112))
-
-Added right-click context menu to rows in the LiveView Watches table to remove watches and clear history. ([UE4SS #1469](https://github.com/UE4SS-RE/RE-UE4SS/pull/1469))
 
 ### Lua Debugger
 
