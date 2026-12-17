@@ -26,6 +26,13 @@ namespace RC::UVTD
         const uint8_t* data_copy = data;
         class_entry.total_size = static_cast<uint32_t>(Symbols::read_numeric(data_copy));
 
+        // Only the stride varies here. UE4SS interprets the two inline pointers
+        // and overflow set itself, so do not generate accessors for their storage.
+        if (class_name == STR("FHashBucket"))
+        {
+            return;
+        }
+
         auto fields = tpi_stream.GetTypeRecord(class_record->data.LF_CLASS.field);
 
         Symbols::for_each_field(tpi_stream, fields, [&](const PDB::CodeView::TPI::FieldList* field_record) {
@@ -111,7 +118,9 @@ namespace RC::UVTD
                 const File::StringType class_name = Symbols::get_leaf_name(type_record->data.LF_CLASS.data, type_record->data.LF_CLASS.lfEasy.kind);
                 if (is_inactive_uobject_array_variant(class_name, symbols.get_pdb_name_info())) continue;
 
-                auto class_name_final = class_name;
+                // UE 5.6 renamed the bucket. Canonicalize the record before
+                // testing the object list, just as we do for map type spellings.
+                auto class_name_final = class_name == STR("FSetHashBucket") ? STR("FHashBucket") : class_name;
                 unify_uobject_array_if_needed(class_name_final);
                 if (!names.contains(class_name_final)) continue;
 
@@ -183,6 +192,15 @@ namespace RC::UVTD
             }
 
             const auto& class_entry = class_it->second;
+
+            if (class_entry.class_name == STR("FHashBucket"))
+            {
+                // An engine PDB cannot tell us the target game's stride. Report
+                // the observed size without seeding MemberOffsets or overriding detection.
+                ini_dumper.send(STR("[FHashBucket]\n; Total Size: 0x{:X}\n"), class_entry.total_size);
+                ini_dumper.send(STR("; -1 detects the size at startup. Override with 0x10 or 0x18 bytes.\nUEP_TotalSize = -1\n\n"));
+                continue;
+            }
 
             if (class_entry.variables.empty())
             {

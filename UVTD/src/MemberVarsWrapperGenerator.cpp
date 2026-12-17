@@ -213,7 +213,8 @@ namespace RC::UVTD
 
             const auto& class_entry = class_it->second;
 
-            if (class_entry.variables.empty())
+            // The bucket has a generated size accessor and INI setter only.
+            if (class_entry.variables.empty() && class_name != STR("FHashBucket"))
             {
                 continue;
             }

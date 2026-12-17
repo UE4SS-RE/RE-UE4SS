@@ -1289,6 +1289,8 @@ if (auto val_str = parser.get_string(STR("UDataTable"), STR("bPreserveExistingVa
     ParseMemberOffset(val_str, Unreal::UDataTable::MemberOffsets, Unreal::UDataTable::BitfieldInfos, STR("bPreserveExistingValues"));
 if (auto val = parser.get_int64(STR("UDataTable"), STR("UEP_TotalSize"), -1); val != -1)
     Unreal::UDataTable::MemberOffsets.emplace(STR("UEP_TotalSize"), static_cast<int32_t>(val));
+if (auto val = parser.get_int64(STR("FHashBucket"), STR("UEP_TotalSize"), -1); val != -1)
+    Unreal::FHashBucket::MemberOffsets.emplace(STR("UEP_TotalSize"), static_cast<int32_t>(val));
 if (auto val = parser.get_int64(STR("FUObjectHashTables"), STR("Hash"), -1); val != -1)
     Unreal::FUObjectHashTables::MemberOffsets.emplace(STR("Hash"), static_cast<int32_t>(val));
 if (auto val = parser.get_int64(STR("FUObjectHashTables"), STR("HashOuter"), -1); val != -1)

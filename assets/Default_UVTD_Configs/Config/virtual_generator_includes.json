@@ -16,5 +16,6 @@
   "ULocalPlayer",
   "ITextData",
   "UGameViewportClient",
-  "Engine/UDataTable"
+  "Engine/UDataTable",
+  "UObjectHashTables"
 ]
