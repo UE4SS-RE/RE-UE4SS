@@ -12,6 +12,8 @@ TBD
 
 ### General
 
+Added a custom `ProcessLocalScriptFunction` signature for Serpent's Gaze (UE 5.8).
+
 ### Live View
 
 Added right-click context menu to rows in the LiveView Watches table to remove watches and clear history. ([UE4SS #1469](https://github.com/UE4SS-RE/RE-UE4SS/pull/1469))
