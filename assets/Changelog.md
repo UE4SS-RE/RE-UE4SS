@@ -51,6 +51,7 @@ Added right-click context menu to rows in the LiveView Watches table to remove w
 
 ### Repo & Build Process
 
+Updated the CMake build to use [PolyHook's upstream IAT fix](https://github.com/stevemk14ebr/PolyHook_2_0/pull/229). Configuring UE4SS no longer modifies PolyHook's source files.
 
 ## Fixes
 
