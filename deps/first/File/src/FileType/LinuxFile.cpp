@@ -758,6 +758,10 @@ namespace RC::File
             flags = O_WRONLY | O_APPEND;
             break;
         case OpenFor::Reading:
+            if (open_properties.overwrite_existing_file == OverwriteExistingFile::Yes)
+            {
+                THROW_INTERNAL_FILE_ERROR("[LinuxFile::open_file] Cannot overwrite a file opened for reading.")
+            }
             flags = O_RDONLY;
             break;
         case OpenFor::ReadWrite:
