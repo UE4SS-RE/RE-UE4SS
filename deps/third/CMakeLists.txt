@@ -89,16 +89,6 @@ FetchContent_Declare(
 add_subdirectory("corrosion")
 
 # fmt
-FetchContent_Declare(
-    fmt
-    GIT_REPOSITORY https://github.com/fmtlib/fmt.git
-    GIT_TAG 11.2.0
-    GIT_SHALLOW TRUE
-    GIT_PROGRESS ON
-    PATCH_COMMAND ${CMAKE_COMMAND} 
-        -DPATCH_SCRIPT_DIR=${CMAKE_CURRENT_SOURCE_DIR}/fmt
-        -P ${CMAKE_CURRENT_SOURCE_DIR}/fmt/patch_fmt.cmake
-)
 add_subdirectory("fmt")
 
 # Tracy profiler
