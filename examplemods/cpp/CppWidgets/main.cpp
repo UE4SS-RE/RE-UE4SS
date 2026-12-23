@@ -91,6 +91,8 @@ public:
     }
 
     // Restarting mods destroys this object while the game keeps running.
+    // The widget can't be removed here because this doesn't run on the game thread.
+    // If the mod is restarted, the old widget is removed before a new one is created.
     ~CppWidgetsMod() override
     {
         if (TickCallbackId != Hook::ERROR_ID)
@@ -243,6 +245,12 @@ bool CreateTextWidgetMiddleScreen(CppWidgetsMod* mod)
     }
 
     // Hierarchy: UserWidget -> WidgetTree -> CanvasPanel -> Border -> TextBlock
+
+    // The old HUD is still on screen if the mod was restarted.
+    if (const auto OldHUD = UObjectGlobals::StaticFindObject<UUserWidget*>(mod->UserWidgetClass, GameInstance, STR("TestHUD")))
+    {
+        OldHUD->RemoveFromParent();
+    }
 
     FStaticConstructObjectParameters HUDParams{mod->UserWidgetClass, GameInstance};
     HUDParams.Name = FName(STR("TestHUD"));
