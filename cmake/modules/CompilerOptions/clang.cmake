@@ -1,4 +1,10 @@
-set(DEFAULT_COMPILER_FLAGS "-g;-gcodeview;-fcolor-diagnostics;-Wno-unknown-pragmas;-Wno-unused-parameter;-fms-extensions;-Wignored-attributes" PARENT_SCOPE)
+# We only want -gcodeview on Windows to generate .PDB files.
+# On Linux, this is not relevant, but may cause problems so let's omit this option.
+set(DEFAULT_COMPILER_FLAGS "-g;-fcolor-diagnostics;-Wno-unknown-pragmas;-Wno-unused-parameter;-fms-extensions;-Wignored-attributes")
+if (CMAKE_HOST_WIN32)
+    list(APPEND DEFAULT_COMPILER_FLAGS "-gcodeview")
+endif ()
+set(DEFAULT_COMPILER_FLAGS "${DEFAULT_COMPILER_FLAGS}" PARENT_SCOPE)
 
 set(LINKER_FLAGS "-g")
 set(DEFAULT_SHARED_LINKER_FLAGS "${LINKER_FLAGS}" PARENT_SCOPE)
