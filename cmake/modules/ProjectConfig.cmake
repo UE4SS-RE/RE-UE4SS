@@ -30,6 +30,10 @@ else ()
     set(RC_ENABLE_SEH_MACROS_DEFINITION "")
 endif ()
 
+if (UE4SS_ENABLE_TEST_SUITE)
+    list(APPEND UE4SS_PROJECTS "tests")
+endif ()
+
 if (UE4SS_ENABLE_LINUX_EXPERIMENTAL_BUILD)
     list(APPEND UE4SS_PLATFORM_TYPES "Linux")
 endif ()

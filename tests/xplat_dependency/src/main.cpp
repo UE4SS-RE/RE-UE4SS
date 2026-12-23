@@ -1,0 +1,29 @@
+#include <DynamicOutput/DynamicOutput.hpp>
+#include <Helpers/Time.hpp> // If you want logs to be timestamped, you need this + change or remove the formatters in main.
+
+using namespace RC;
+
+int main()
+{
+    Output::set_default_devices<Output::DebugConsoleDevice, Output::NewFileDevice>();
+    Output::set_default_log_level<LogLevel::Normal>();
+
+    auto& device = Output::get_device<Output::DebugConsoleDevice>();
+    auto& file_device = Output::get_device<Output::FileDevice>();
+    file_device.set_file_name_and_path(STR("xplat_dependency.log")); // Relative to the executable location.
+
+    // Gets rid of the default formatter that outputs a timestamp.
+    // The timestamp may complicate test output.
+    // To get the timestamp back, don't call set_formatter.
+    // If you want the timestamp as time without date, change the formatter to return fmt::format(STR("[{}] {}"), get_now_as_string(STR("{:%X}")), string)
+    device.set_formatter([](File::StringViewType string) -> File::StringType {
+        return fmt::format(STR("{}"), string);
+    });
+    file_device.set_formatter([](File::StringViewType string) -> File::StringType {
+        return fmt::format(STR("{}"), string);
+    });
+
+    Output::send<LogLevel::Verbose>(STR("Hello World\n"));
+
+    return EXIT_SUCCESS;
+}

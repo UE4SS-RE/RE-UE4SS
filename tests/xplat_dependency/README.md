@@ -1,0 +1,1 @@
+# xplat_dependency covers all cross-platform tests for our dependencies
