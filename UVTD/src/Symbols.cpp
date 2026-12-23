@@ -727,7 +727,7 @@ inline uint32_t get_pointer_size(PDB::CodeView::TPI::TypeIndexKind type, bool is
 
         const uint32_t first_index = tpi_stream.GetFirstTypeIndex();
         const uint32_t last_index = tpi_stream.GetLastTypeIndex();
-        for (uint32_t i = first_index; i <= last_index; ++i)
+        for (uint32_t i = first_index; i < last_index; ++i)
         {
             const PDB::CodeView::TPI::Record* candidate = tpi_stream.GetTypeRecord(i);
             if (!candidate) continue;
