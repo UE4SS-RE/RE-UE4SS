@@ -23,6 +23,23 @@ option(UE4SS_VERSION_CHECK "Enable compiler version checking" ON)
 option(RC_ENABLE_SEH_MACRO_WRAPPERS "Enable the SEH_TRY/SEH_EXCEPT macros, used for logging exceptions" OFF)
 option(UE4SS_ENABLE_TEST_SUITE "Enable the test suite" OFF)
 option(UE4SS_ENABLE_LINUX_EXPERIMENTAL_BUILD "Enable the experimental Linux build target" OFF)
+option(UE4SS_LINUX_TESTS_ONLY "Configure only the Linux test suite and its dependencies" OFF)
+
+if (UE4SS_LINUX_TESTS_ONLY)
+    if (NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        message(FATAL_ERROR "UE4SS_LINUX_TESTS_ONLY requires a Linux target")
+    endif ()
+
+    # Start with empty lists so the options below select only tests and Linux.
+    set(UE4SS_PROJECTS "")
+    set(UE4SS_PLATFORM_TYPES "")
+    set(UE4SS_ENABLE_TEST_SUITE ON)
+    set(UE4SS_ENABLE_LINUX_EXPERIMENTAL_BUILD ON)
+
+    if (NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE)
+        set(CMAKE_BUILD_TYPE Game__Shipping__Linux CACHE STRING "Choose build type" FORCE)
+    endif ()
+endif ()
 
 if (RC_ENABLE_SEH_MACRO_WRAPPERS)
     set(RC_ENABLE_SEH_MACROS_DEFINITION "SEH_DISABLE=0")

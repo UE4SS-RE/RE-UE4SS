@@ -7,7 +7,6 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-enable_language(CXX ASM_MASM)
 include(CheckIPOSupported)
 include(GNUInstallDirs)
 
@@ -23,6 +22,10 @@ include(CompilerDetection)  # For compiler detection and reporting
 include(ProjectConfig)      # For centralized project configuration
 include(VersionChecks)      # For compiler and tool version checking
 include(ArchitectureDetection) # For CPU architecture and feature detection
+
+if(NOT UE4SS_LINUX_TESTS_ONLY)
+    enable_language(CXX ASM_MASM)
+endif()
 
 # Profilers option
 option(UE4SS_PROFILERS "Enable UE4SS profiling features" OFF)
@@ -81,13 +84,19 @@ ue4ss_initialize_compiler_flags()
 # Uses generate_build_configurations() from cmake/modules/Utilities.cmake
 generate_build_configurations()
 
+if(UE4SS_LINUX_TESTS_ONLY AND NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE IN_LIST BUILD_CONFIGS)
+    message(FATAL_ERROR "Invalid Linux test build type '${CMAKE_BUILD_TYPE}'. Choose one of: ${BUILD_CONFIGS}")
+endif()
+
 # Set default configuration
 # Uses setup_build_configuration() from cmake/modules/Utilities.cmake
 setup_build_configuration()
 
 # Add subdirectories for dependencies and projects
 add_subdirectory("deps")
-add_subdirectory("cppmods")
+if(NOT UE4SS_LINUX_TESTS_ONLY)
+    add_subdirectory("cppmods")
+endif()
 
 foreach(project ${PROJECTS})
     add_subdirectory(${project})

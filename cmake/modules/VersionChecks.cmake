@@ -145,7 +145,9 @@ function(perform_version_checks)
         message(STATUS "========================================")
         
         check_msvc_version()
-        check_rust_version()
+        if(NOT UE4SS_LINUX_TESTS_ONLY)
+            check_rust_version()
+        endif()
         
         message(STATUS "========================================")
     else()
