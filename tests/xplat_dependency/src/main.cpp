@@ -1,7 +1,11 @@
+#include <cstdlib>
+
 #include <DynamicOutput/DynamicOutput.hpp>
 #include <Helpers/Time.hpp> // If you want logs to be timestamped, you need this + change or remove the formatters in main.
 
 using namespace RC;
+
+auto run_string_conversion_tests() -> bool;
 
 int main()
 {
@@ -25,5 +29,5 @@ int main()
 
     Output::send<LogLevel::Verbose>(STR("Hello World\n"));
 
-    return EXIT_SUCCESS;
+    return run_string_conversion_tests() ? EXIT_SUCCESS : EXIT_FAILURE;
 }
