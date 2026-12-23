@@ -33,6 +33,11 @@ Added right-click context menu to rows in the LiveView Watches table to remove w
 ### Lua API
 
 ### C++ API
+Added wrappers for common UMG widgets, `APawn`, `ACharacter`, and `UCharacterMovementComponent`. ([UEPseudo #194](https://github.com/Re-UE4SS/UEPseudo/pull/194))  
+
+Added `UE_DECLARE_BP_PROPERTY` and `UE_DEFINE_BP_PROPERTY` macros for accessing properties by name from C++ classes. ([UEPseudo #194](https://github.com/Re-UE4SS/UEPseudo/pull/194))  
+
+Added example C++ mod `CppWidgets`, which shows how to create a text widget. ([UE4SS #1518](https://github.com/UE4SS-RE/RE-UE4SS/pull/1518))  
 
 ### BPModLoader
 
@@ -56,6 +61,7 @@ Added right-click context menu to rows in the LiveView Watches table to remove w
 ### ConsoleEnablerMod
 
 ### Repo & Build Process
+Added CMake option `UE4SS_BUILD_EXAMPLE_MODS` for building the example mods. ([UE4SS #1518](https://github.com/UE4SS-RE/RE-UE4SS/pull/1518))  
 
 Updated the CMake build to use [PolyHook's upstream IAT fix](https://github.com/stevemk14ebr/PolyHook_2_0/pull/229). Existing builds automatically remove the previous UE4SS patch before updating PolyHook. ([UE4SS #1526](https://github.com/UE4SS-RE/RE-UE4SS/pull/1526))
 
