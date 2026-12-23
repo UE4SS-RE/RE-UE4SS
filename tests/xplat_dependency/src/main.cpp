@@ -1,7 +1,34 @@
+#include <cstdlib>
+#include <iostream>
+
 #include <DynamicOutput/DynamicOutput.hpp>
 #include <Helpers/Time.hpp> // If you want logs to be timestamped, you need this + change or remove the formatters in main.
 
 using namespace RC;
+
+#define TEST_BEGIN_PROCESSING() int result = EXIT_FAILURE
+#define TEST_END_PROCESSING() return result
+#define RUN_TEST(Name)                                                                                                                                         \
+    do                                                                                                                                                         \
+    {                                                                                                                                                          \
+        if (Name())                                                                                                                                            \
+        {                                                                                                                                                      \
+            std::cout << "Test succeeded: " << #Name << "\n";                                                                                                  \
+        }                                                                                                                                                      \
+        else                                                                                                                                                   \
+        {                                                                                                                                                      \
+            std::cerr << "Test FAILED: " << #Name << "\n";                                                                                                     \
+        }                                                                                                                                                      \
+    } while (0)
+
+auto run_string_conversion_tests() -> bool;
+
+static auto run_tests() -> int
+{
+    TEST_BEGIN_PROCESSING();
+    RUN_TEST(run_string_conversion_tests);
+    TEST_END_PROCESSING();
+}
 
 int main()
 {
@@ -25,5 +52,5 @@ int main()
 
     Output::send<LogLevel::Verbose>(STR("Hello World\n"));
 
-    return EXIT_SUCCESS;
+    return run_tests();
 }

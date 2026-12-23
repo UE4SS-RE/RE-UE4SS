@@ -14,6 +14,10 @@ TBD
 
 Added a custom `ProcessLocalScriptFunction` signature for Serpent's Gaze (UE 5.8).
 
+**BREAKING:** Some string handling functions may now result in a runtime error if the string contains data that cannot be converted to UTF16. ([UE4SS #1527](https://github.com/UE4SS-RE/RE-UE4SS/pull/1527))  
+For Lua mods, this is propagated as a Lua error.  
+For C++ mods, a std::range_error exception will be thrown.
+
 ### Live View
 
 Added right-click context menu to rows in the LiveView Watches table to remove watches and clear history. ([UE4SS #1469](https://github.com/UE4SS-RE/RE-UE4SS/pull/1469))
