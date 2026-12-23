@@ -1,5 +1,17 @@
-function(ue4ss_patch_polyhook_iat source_directory)
-    set(source_file "${source_directory}/sources/IatHook.cpp")
+# FetchContent stashes local changes before updating. Reapplying our old IAT
+# patch conflicts with PolyHook's upstream fix, so undo it before the update.
+function(ue4ss_unpatch_polyhook_iat)
+    # Only migrate a checkout that FetchContent manages and can update.
+    if(FETCHCONTENT_FULLY_DISCONNECTED OR FETCHCONTENT_SOURCE_DIR_POLYHOOK2)
+        return()
+    endif()
+
+    set(dep_base_path "${FETCHCONTENT_BASE_DIR}/polyhook2-src")
+    set(source_file "${dep_base_path}/sources/IatHook.cpp")
+    if(NOT EXISTS "${dep_base_path}/.git" OR NOT EXISTS "${source_file}")
+        return()
+    endif()
+
     file(READ "${source_file}" source)
 
     set(original [=[		// Original holds the API Names
@@ -30,15 +42,28 @@ function(ue4ss_patch_polyhook_iat source_directory)
 			RVA2VA(uintptr_t, moduleBase, pImports[i].FirstThunk);]=])
 
     string(FIND "${source}" "${replacement}" patched_position)
-    if(NOT patched_position EQUAL -1)
+    if(patched_position EQUAL -1)
         return()
     endif()
-    string(FIND "${source}" "${original}" original_position)
-    if(original_position EQUAL -1)
-        message(FATAL_ERROR "PolyHook IAT source changed; review the missing-thunk patch: ${source_file}")
-    endif()
 
-    string(REPLACE "${original}" "${replacement}" source "${source}")
-    file(WRITE "${source_file}" "${source}")
-    message(STATUS "Patched PolyHook IAT missing-table validation")
+    string(REPLACE "${replacement}" "${original}" source "${source}")
+
+    # Only restore the file if reversing our patch exactly matches the index.
+    # Let Git handle line endings: file(WRITE) can leave a CRLF-only diff on Windows.
+    find_package(Git REQUIRED)
+    execute_process(
+        COMMAND "${GIT_EXECUTABLE}" show :sources/IatHook.cpp
+        WORKING_DIRECTORY "${dep_base_path}"
+        OUTPUT_VARIABLE indexed_source
+        RESULT_VARIABLE result
+    )
+    if(NOT result EQUAL 0 OR NOT source STREQUAL indexed_source)
+        return()
+    endif()
+    execute_process(
+        COMMAND "${GIT_EXECUTABLE}" restore --worktree -- sources/IatHook.cpp
+        WORKING_DIRECTORY "${dep_base_path}"
+        COMMAND_ERROR_IS_FATAL ANY
+    )
+    message(STATUS "Removed the previous UE4SS PolyHook IAT patch")
 endfunction()
