@@ -1,6 +1,12 @@
 #pragma once
 
-#include <codecvt>
+#include <algorithm>
+#include <cstdint>
+#include <functional>
+#include <mutex>
+#include <string_view>
+#include <type_traits>
+#include <utility>
 #include <cwctype>
 #include <locale>
 #include <shared_mutex>
@@ -10,6 +16,7 @@
 #include <filesystem>
 #include <cassert>
 
+#include <Helpers/Unicode.hpp>
 #include <String/StringType.hpp>
 
 namespace RC
@@ -177,36 +184,17 @@ namespace RC
 
     auto inline to_wstring(const std::string& input) -> std::wstring
     {
-#pragma warning(disable : 4996)
-        static std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>> converter{};
-        return converter.from_bytes(input);
-#pragma warning(default : 4996)
+        return String::detail::transcode<wchar_t, char>(input);
     }
 
     auto inline to_wstring(const char* pInput)
     {
-        auto temp_input = std::string{pInput};
-        return to_wstring(temp_input);
+        return String::detail::transcode<wchar_t, char>(pInput);
     }
 
     auto inline to_wstring(std::string_view input) -> std::wstring
     {
-#if __clang__
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-#endif
-#ifdef PLATFORM_WINDOWS
-#pragma warning(disable : 4996)
-        static std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>> converter{};
-        return converter.from_bytes(input.data(), input.data() + input.length());
-#pragma warning(default : 4996)
-#else
-        static std::wstring_convert<std::codecvt_utf8<wchar_t>> converter{};
-        return converter.from_bytes(input.data(), input.data() + input.length());
-#endif
-#if __clang__
-#pragma clang diagnostic pop
-#endif
+        return String::detail::transcode<wchar_t, char>(input);
     }
 
     auto inline to_wstring(std::wstring_view input) -> std::wstring
@@ -221,77 +209,52 @@ namespace RC
 
     auto inline to_wstring(const std::u16string& input) -> std::wstring
     {
-#ifdef PLATFORM_WINDOWS
-        return {input.begin(), input.end()};
-#else
-        throw std::runtime_error{"There is no reason to use this function on non-Windows platforms"};
-#endif
+        return String::detail::transcode<wchar_t, char16_t>(input);
     }
 
     auto inline to_wstring(std::u16string_view input) -> std::wstring
     {
-#ifdef PLATFORM_WINDOWS
-        return {input.begin(), input.end()};
-#else
-        throw std::runtime_error{"There is no reason to use this function on non-Windows platforms"};
-#endif
+        return String::detail::transcode<wchar_t, char16_t>(input);
     }
 
     auto inline to_string(const std::wstring& input) -> std::string
     {
-#pragma warning(disable : 4996)
-        static std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>> converter{};
-        return converter.to_bytes(input);
-#pragma warning(default : 4996)
+        return String::detail::transcode<char, wchar_t>(input);
     }
 
     auto inline to_string(const wchar_t* pInput)
     {
-        auto temp_input = std::wstring{pInput};
-        return to_string(temp_input);
+        return String::detail::transcode<char, wchar_t>(pInput);
     }
 
     auto inline to_string(std::wstring_view input) -> std::string
     {
-        auto temp_input = std::wstring{input};
-        return to_string(temp_input);
+        return String::detail::transcode<char, wchar_t>(input);
     }
 
     auto inline to_string(std::u16string_view input) -> std::string
     {
-#if __clang__
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-#endif
-#pragma warning(disable : 4996)
-        static std::wstring_convert<std::codecvt_utf8_utf16<char16_t>, char16_t> converter{};
-        return converter.to_bytes(input.data(), input.data() + input.length());
-#pragma warning(default : 4996)
-#if __clang__
-#pragma clang diagnostic pop
-#endif
+        return String::detail::transcode<char, char16_t>(input);
     }
 
     auto inline to_u16string(const std::wstring& input) -> std::u16string
     {
-        return {input.begin(), input.end()};
+        return String::detail::transcode<char16_t, wchar_t>(input);
     }
 
     auto inline to_u16string(std::wstring_view input) -> std::u16string
     {
-        auto temp_input = std::wstring{input};
-        return to_u16string(temp_input);
+        return String::detail::transcode<char16_t, wchar_t>(input);
     }
 
     auto inline to_u16string(const std::string& input) -> std::u16string
     {
-        return {input.begin(), input.end()};
+        return String::detail::transcode<char16_t, char>(input);
     }
 
     auto inline to_u16string(std::string_view input) -> std::u16string
     {
-        auto temp_input = std::string{input};
-        return to_u16string(temp_input);
+        return String::detail::transcode<char16_t, char>(input);
     }
 
     // Auto String Conversion
@@ -417,48 +380,8 @@ namespace RC
             // This is more portable if wchar_t size varies or isn't guaranteed to be UTF-16.
             else
             {
-                std::u8string u8_s = arg.u8string();
-                if (u8_s.empty())
-                {
-                    return std::basic_string<CharT>();
-                }
-
-                try
-                {
-#if defined(_MSC_VER)
-#pragma warning(push)
-#pragma warning(disable : 4996)
-#elif defined(__clang__) || defined(__GNUC__)
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-#endif
-
-                    // Ensure CharT for the converter is char16_t if that's what codecvt expects
-                    // If CharT is uint16_t, we might need to cast the result or use a char16_t intermediate.
-                    // For simplicity, let's assume we convert to std::u16string (char16_t based)
-                    // and then construct std::basic_string<CharT> from it.
-
-                    using IntermediateChar16Type = char16_t; // Standard type for codecvt
-                    std::wstring_convert<std::codecvt_utf8_utf16<IntermediateChar16Type, 0x10FFFF, std::little_endian>, IntermediateChar16Type> converter;
-                    std::basic_string<IntermediateChar16Type> u16_intermediate_s =
-                            converter.from_bytes(reinterpret_cast<const char*>(u8_s.data()), reinterpret_cast<const char*>(u8_s.data() + u8_s.length()));
-
-                    // Now construct the final std::basic_string<CharT>
-                    // This assumes CharT (e.g., uint16_t) and IntermediateChar16Type (char16_t)
-                    // have compatible representations for UTF-16 code units.
-                    return std::basic_string<CharT>(reinterpret_cast<const CharT*>(u16_intermediate_s.data()), u16_intermediate_s.length());
-
-#if defined(_MSC_VER)
-#pragma warning(pop)
-#elif defined(__clang__) || defined(__GNUC__)
-#pragma GCC diagnostic pop
-#endif
-                }
-                catch (const std::exception&)
-                {
-                    // Catching std::exception for broader compatibility
-                    throw std::runtime_error("Failed to convert path from UTF-8 to UTF-16");
-                }
+                const auto utf8 = arg.u8string();
+                return String::detail::transcode<CharT, char8_t>(utf8);
             }
         }
         else
@@ -502,7 +425,7 @@ namespace RC
     template <typename TargetCharT, typename T>
     auto inline ensure_str_as(T&& arg) -> std::basic_string<TargetCharT>
     {
-        return to_charT<TargetCharT>(std::forward<T>(arg));
+        return std::basic_string<TargetCharT>{to_charT<TargetCharT>(std::forward<T>(arg))};
     }
 
     // Ensure that a string is compatible with UE4SS, converting it if neccessary
