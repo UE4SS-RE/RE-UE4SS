@@ -12,6 +12,8 @@ TBD
 
 ### General
 
+Added support for UE Version 5.9
+
 Added a custom `ProcessLocalScriptFunction` signature for Serpent's Gaze (UE 5.8).
 
 **BREAKING:** Some string handling functions may now result in a runtime error if the string contains data that cannot be converted to UTF16. ([UE4SS #1527](https://github.com/UE4SS-RE/RE-UE4SS/pull/1527))  

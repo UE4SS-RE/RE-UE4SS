@@ -1072,6 +1072,8 @@ if (auto val_str = parser.get_string(STR("UWorld"), STR("bInitializedAndNeedsCle
     ParseMemberOffset(val_str, Unreal::UWorld::MemberOffsets, Unreal::UWorld::BitfieldInfos, STR("bInitializedAndNeedsCleanup"));
 if (auto val = parser.get_int64(STR("UWorld"), STR("IsInBlockTillLevelStreamingCompleted"), -1); val != -1)
     Unreal::UWorld::MemberOffsets.emplace(STR("IsInBlockTillLevelStreamingCompleted"), static_cast<int32_t>(val));
+if (auto val = parser.get_int64(STR("UWorld"), STR("IsInUpdateLevelStreaming"), -1); val != -1)
+    Unreal::UWorld::MemberOffsets.emplace(STR("IsInUpdateLevelStreaming"), static_cast<int32_t>(val));
 if (auto val = parser.get_int64(STR("UWorld"), STR("BlockTillLevelStreamingCompletedEpoch"), -1); val != -1)
     Unreal::UWorld::MemberOffsets.emplace(STR("BlockTillLevelStreamingCompletedEpoch"), static_cast<int32_t>(val));
 if (auto val = parser.get_int64(STR("UWorld"), STR("LWILastAssignedUID"), -1); val != -1)
