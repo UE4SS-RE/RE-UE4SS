@@ -967,7 +967,7 @@ auto Symbols::get_type_size_impl(const PDB::TPIStream& tpi_stream, uint32_t reco
     // Rewrites UE container spellings from the PDB into their public template form so a member gets the
     // same type name in every engine version. Allocator and KeyFuncs arguments are dropped because the
     // runtime templates default them, and nested containers are rewritten the same way.
-    static auto normalize_container_type_name(File::StringType name) -> File::StringType
+    auto Symbols::normalize_container_type_name(File::StringType name) -> File::StringType
     {
         while (!name.empty() && name.back() == STR(' ')) name.pop_back();
         while (!name.empty() && name.front() == STR(' ')) name.erase(0, 1);

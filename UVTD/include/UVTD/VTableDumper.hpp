@@ -4,6 +4,7 @@
 #include <unordered_map>
 
 #include <File/File.hpp>
+#include <UVTD/Helpers.hpp>
 #include <UVTD/Symbols.hpp>
 #include <UVTD/TypeContainer.hpp>
 
@@ -11,6 +12,9 @@
 
 namespace RC::UVTD
 {
+    // The part of a mangled function name that comes from its qualifiers and parameters.
+    File::StringType generate_mangled_suffix(const MethodSignature& signature);
+
     class VTableDumper
     {
       private:
@@ -28,6 +32,7 @@ namespace RC::UVTD
       public:
         auto generate_code() -> void;
         auto generate_files() -> void;
+        static auto generate_files(const TypeContainer& type_container, const PDBNameInfo& pdb_info, TargetPlatform platform) -> void;
 
       public:
         auto get_type_container() const -> const TypeContainer&

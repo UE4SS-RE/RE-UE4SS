@@ -344,7 +344,11 @@ namespace RC::UVTD
 
     auto VTableDumper::generate_files() -> void
     {
-        const auto& pdb_info = symbols.get_pdb_name_info();
+        generate_files(type_container, symbols.get_pdb_name_info(), TargetPlatform::Windows);
+    }
+
+    auto VTableDumper::generate_files(const TypeContainer& type_container, const PDBNameInfo& pdb_info, TargetPlatform platform) -> void
+    {
         // Use base_version for file naming (e.g., "4_27" from "4_27_CasePreserving")
         const auto& pdb_name = pdb_info.base_version;
         // Include suffix in template filename if present
@@ -356,7 +360,7 @@ namespace RC::UVTD
 
         Output::send(STR("Generating file '{}'\n"), default_template_file.wstring());
 
-        auto template_file = std::format(STR("VTableLayout_{}_Template.ini"), pdb_full_name);
+        auto template_file = std::format(STR("VTableLayout_{}{}_Template.ini"), pdb_full_name, get_template_platform_suffix(platform));
 
         Output::send(STR("Generating file '{}'\n"), template_file);
 
@@ -397,7 +401,7 @@ namespace RC::UVTD
             }
 
             // Create function body file (uses filename prefix for proper suffix handling)
-            auto function_body_file = vtable_gen_function_bodies_path /
+            auto function_body_file = get_function_bodies_path(platform) /
                                       std::format(STR("{}_VTableOffsets_{}_FunctionBody.cpp"), pdb_filename_prefix, class_entry.class_name_clean);
 
             Output::send(STR("Generating file '{}'\n"), function_body_file.wstring());
@@ -473,22 +477,6 @@ namespace RC::UVTD
 
     auto VTableDumper::output_cleanup() -> void
     {
-        // Using vtable_gen_function_bodies_path from Helpers.hpp
-        if (std::filesystem::exists(vtable_gen_function_bodies_path))
-        {
-            for (const auto& item : std::filesystem::directory_iterator(vtable_gen_function_bodies_path))
-            {
-                if (item.is_directory())
-                {
-                    continue;
-                }
-                if (item.path().extension() != STR(".cpp") && item.path().extension() != STR(".hpp"))
-                {
-                    continue;
-                }
-
-                File::delete_file(item.path());
-            }
-        }
+        cleanup_function_bodies();
     }
 } // namespace RC::UVTD

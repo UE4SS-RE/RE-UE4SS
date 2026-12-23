@@ -50,6 +50,54 @@ namespace RC::UVTD
         return input;
     }
 
+    auto get_function_bodies_subfolder(TargetPlatform platform) -> std::filesystem::path
+    {
+        return platform == TargetPlatform::Linux ? std::filesystem::path{"Platform"} / "Linux" : std::filesystem::path{};
+    }
+
+    auto get_function_bodies_path(TargetPlatform platform) -> std::filesystem::path
+    {
+        return platform == TargetPlatform::Linux ? vtable_gen_function_bodies_path / get_function_bodies_subfolder(platform)
+                                                 : vtable_gen_function_bodies_path;
+    }
+
+    auto get_template_platform_suffix(TargetPlatform platform) -> File::StringType
+    {
+        return platform == TargetPlatform::Linux ? STR("_Linux") : STR("");
+    }
+
+    auto cleanup_function_bodies() -> void
+    {
+        for (const auto platform : {TargetPlatform::Windows, TargetPlatform::Linux})
+        {
+            const auto path = get_function_bodies_path(platform);
+            if (!std::filesystem::exists(path)) continue;
+
+            for (const auto& item : std::filesystem::directory_iterator(path))
+            {
+                if (item.is_directory()) continue;
+                if (item.path().extension() != STR(".cpp") && item.path().extension() != STR(".hpp")) continue;
+
+                File::delete_file(item.path());
+            }
+        }
+    }
+
+    auto get_member_layout_class_name(File::StringType class_name) -> File::StringType
+    {
+        // UE 5.6 renamed the bucket. Canonicalize the record before
+        // testing the object list, just as we do for map type spellings.
+        if (class_name == STR("FSetHashBucket")) return STR("FHashBucket");
+        unify_uobject_array_if_needed(class_name);
+        return class_name;
+    }
+
+    auto has_same_layout(const MemberVariable& a, const MemberVariable& b) -> bool
+    {
+        if (a.offset != b.offset || a.is_bitfield != b.is_bitfield) return false;
+        return !a.is_bitfield || (a.bit_position == b.bit_position && a.bit_length == b.bit_length && a.size == b.size);
+    }
+
     auto is_inactive_uobject_array_variant(const File::StringType& class_name, const PDBNameInfo& pdb_info) -> bool
     {
         static constexpr StringViewType chunked = STR("FChunkedFixedUObjectArray");

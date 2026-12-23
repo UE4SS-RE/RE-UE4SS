@@ -116,6 +116,12 @@ namespace RC::UVTD
             return UVTDConfig::Get().pdbs_to_dump;
         }
         
+        // Linux DWARF files to dump access
+        inline const std::vector<std::filesystem::path>& GetDwarfFilesToDump()
+        {
+            return UVTDConfig::Get().dwarf_files_to_dump;
+        }
+
         // Virtual generator includes access
         inline const std::vector<File::StringType>& GetVirtualGeneratorIncludes() 
         {

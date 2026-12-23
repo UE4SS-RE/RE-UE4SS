@@ -118,10 +118,7 @@ namespace RC::UVTD
                 const File::StringType class_name = Symbols::get_leaf_name(type_record->data.LF_CLASS.data, type_record->data.LF_CLASS.lfEasy.kind);
                 if (is_inactive_uobject_array_variant(class_name, symbols.get_pdb_name_info())) continue;
 
-                // UE 5.6 renamed the bucket. Canonicalize the record before
-                // testing the object list, just as we do for map type spellings.
-                auto class_name_final = class_name == STR("FSetHashBucket") ? STR("FHashBucket") : class_name;
-                unify_uobject_array_if_needed(class_name_final);
+                const auto class_name_final = get_member_layout_class_name(class_name);
                 if (!names.contains(class_name_final)) continue;
 
                 const auto name_info = names.find(class_name_final);
@@ -149,17 +146,24 @@ namespace RC::UVTD
 
     auto MemberVarsDumper::generate_files() -> void
     {
-        const auto& pdb_info = symbols.get_pdb_name_info();
+        generate_files(type_container, symbols.get_pdb_name_info(), TargetPlatform::Windows);
+    }
+
+    auto MemberVarsDumper::generate_files(const TypeContainer& type_container,
+                                          const PDBNameInfo& pdb_info,
+                                          TargetPlatform platform,
+                                          const TypeContainer* baseline) -> std::unordered_set<File::StringType>
+    {
+        std::unordered_set<File::StringType> generated_classes{};
+
         // Use full name for templates (includes suffixes like CasePreserving)
         const auto& pdb_full_name = pdb_info.full_name;
         // Use base version for function body files (these match the base version)
         const auto& pdb_base_version = pdb_info.base_version;
-        // Use version_no_separator for class names (e.g., "427")
-        const auto& pdb_name_no_underscore = pdb_info.version_no_separator;
         // Construct filename prefix: base_version + suffix_string (e.g., "4_27" or "4_27_CasePreserving")
         auto pdb_filename_prefix = pdb_base_version + pdb_info.get_suffix_string();
 
-        auto template_file = std::format(STR("MemberVariableLayout_{}_Template.ini"), pdb_full_name);
+        auto template_file = std::format(STR("MemberVariableLayout_{}{}_Template.ini"), pdb_full_name, get_template_platform_suffix(platform));
 
         Output::send(STR("Generating file '{}'\n"), template_file);
 
@@ -211,10 +215,29 @@ namespace RC::UVTD
             unify_uobject_array_if_needed(final_class_name_clean);
 
             // Use filename prefix for function body files (base_version + suffix with underscore)
-            auto default_setter_src_file = member_variable_layouts_gen_function_bodies_path /
+            auto default_setter_src_file = get_function_bodies_path(platform) /
                                            std::format(STR("{}_MemberVariableLayout_DefaultSetter_{}.cpp"), pdb_filename_prefix, final_class_name_clean);
 
-            Output::send(STR("Generating file '{}'\n"), default_setter_src_file.wstring());
+            const Class* baseline_class{};
+            if (baseline)
+            {
+                const auto& baseline_entries = baseline->get_class_entries();
+                if (const auto it = baseline_entries.find(class_it->first); it != baseline_entries.end()) baseline_class = &it->second;
+            }
+            const auto matches_baseline = [&](const MemberVariable& variable) {
+                if (!baseline_class) return false;
+                return std::any_of(baseline_class->variables.begin(), baseline_class->variables.end(), [&](const MemberVariable& other) {
+                    return other.name == variable.name && has_same_layout(other, variable);
+                });
+            };
+            const bool total_size_matches_baseline = baseline_class && baseline_class->total_size == class_entry.total_size;
+            const bool has_default_setters = !total_size_matches_baseline ||
+                                             !std::all_of(class_entry.variables.begin(), class_entry.variables.end(), matches_baseline);
+            if (has_default_setters)
+            {
+                Output::send(STR("Generating file '{}'\n"), default_setter_src_file.wstring());
+                generated_classes.insert(final_class_name_clean);
+            }
 
             Output::Targets<Output::NewFileDevice> default_setter_src_dumper;
             auto& default_setter_src_file_device = default_setter_src_dumper.get_device<Output::NewFileDevice>();
@@ -299,6 +322,11 @@ namespace RC::UVTD
                 }
                 processed_variables.insert(final_variable_name);
 
+                if (matches_baseline(variable))
+                {
+                    continue;
+                }
+
                 // Generate the default setter code
                 default_setter_src_dumper.send(STR("if (auto it = {}::MemberOffsets.find(STR(\"{}\")); it == {}::MemberOffsets.end())\n"),
                                                final_class_name,
@@ -328,6 +356,7 @@ namespace RC::UVTD
             ini_dumper.send(STR("UEP_TotalSize = 0x{:X}\n"), class_entry.total_size);
 
             // Add UEP_TotalSize to the default setter
+            if (!total_size_matches_baseline)
             {
                 File::StringType total_size_class_name = final_class_name;
                 unify_uobject_array_if_needed(total_size_class_name);
@@ -341,26 +370,13 @@ namespace RC::UVTD
 
             ini_dumper.send(STR("\n"));
         }
+
+        return generated_classes;
     }
 
     auto MemberVarsDumper::output_cleanup() -> void
     {
-        if (std::filesystem::exists(member_variable_layouts_gen_function_bodies_path))
-        {
-            for (const auto& item : std::filesystem::directory_iterator(member_variable_layouts_gen_function_bodies_path))
-            {
-                if (item.is_directory())
-                {
-                    continue;
-                }
-                if (item.path().extension() != STR(".hpp") && item.path().extension() != STR(".cpp"))
-                {
-                    continue;
-                }
-
-                File::delete_file(item.path());
-            }
-        }
+        cleanup_function_bodies();
     }
 
 } // namespace RC::UVTD

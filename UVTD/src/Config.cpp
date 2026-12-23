@@ -429,6 +429,30 @@ namespace RC::UVTD
                 Output::send(STR("pdbs_to_dump.json not found\n"));
             }
             
+            // Load dwarf_files_to_dump.json
+            // Only needed for Linux layouts, so a missing file is not reported.
+            std::filesystem::path dwarf_files_path = config_dir / "dwarf_files_to_dump.json";
+            dwarf_files_to_dump.clear();
+            if (std::filesystem::exists(dwarf_files_path))
+            {
+                std::ifstream file(dwarf_files_path);
+                std::string json_str((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+
+                auto result = glz::read_json<std::vector<std::string>>(json_str);
+                if (result.has_value())
+                {
+                    for (const auto& dwarf_path : result.value())
+                    {
+                        dwarf_files_to_dump.push_back(dwarf_path);
+                    }
+                    Output::send(STR("Loaded {} DWARF files to dump\n"), dwarf_files_to_dump.size());
+                }
+                else
+                {
+                    Output::send(STR("Failed to parse dwarf_files_to_dump.json\n"));
+                }
+            }
+
             // Load virtual_generator_includes.json
             std::filesystem::path includes_path = config_dir / "virtual_generator_includes.json";
             if (std::filesystem::exists(includes_path))

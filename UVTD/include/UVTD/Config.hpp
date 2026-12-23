@@ -85,6 +85,10 @@ namespace RC::UVTD
         std::unordered_map<File::StringType, std::unordered_map<File::StringType, MemberRenameInfo>> member_rename_map;
         
         std::vector<std::filesystem::path> pdbs_to_dump;
+
+        // Linux binaries or .debug files, named after the engine version like the PDBs.
+        std::vector<std::filesystem::path> dwarf_files_to_dump;
+
         std::vector<File::StringType> virtual_generator_includes;
 
         // Class inheritance relationships

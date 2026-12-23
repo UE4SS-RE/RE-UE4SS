@@ -242,6 +242,9 @@ namespace RC::UVTD
       public:
         auto static get_type_name(const PDB::TPIStream& tpi_stream, uint32_t record_index, bool check_valid = false, bool is_64bit = true) -> File::StringType;
 
+        // Rewrites UE container spellings into their public template form.
+        auto static normalize_container_type_name(File::StringType name) -> File::StringType;
+
         // Bitfield info extraction
         struct BitfieldInfo
         {

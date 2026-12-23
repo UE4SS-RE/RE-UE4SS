@@ -60,7 +60,8 @@ namespace RC::UVTD
 
         // Generate source file
         virtual_src_dumper.send(STR("#include <Unreal/VersionedContainer/UnrealVirtualImpl/UnrealVirtual{}.hpp>\n\n"), pdb_name_no_underscore);
-        virtual_src_dumper.send(STR("#include <functional>\n\n"));
+        virtual_src_dumper.send(STR("#include <functional>\n"));
+        virtual_src_dumper.send(STR("#include <stdexcept>\n\n"));
         virtual_src_dumper.send(STR("// These are all the structs that have virtuals that need to have their offset set\n"));
 
         // Use config utility to get the includes
@@ -75,6 +76,31 @@ namespace RC::UVTD
         virtual_src_dumper.send(STR("{\n"));
         virtual_src_dumper.send(STR("    void UnrealVirtual{}::set_virtual_offsets()\n"), pdb_name_no_underscore);
         virtual_src_dumper.send(STR("    {\n"));
+
+        // Linux never falls back to the Windows vtables, because a wrong slot calls the wrong function.
+        const auto linux_include_path = std::format(STR("FunctionBodies/{}"), get_function_bodies_subfolder(TargetPlatform::Linux).generic_wstring());
+        virtual_src_dumper.send(STR("#if PLATFORM_LINUX\n"));
+        if (linux_layout)
+        {
+            for (const auto& object_item : ConfigUtil::GetObjectItems())
+            {
+                const auto class_it = linux_layout->type_container.get_class_entries().find(Symbols::clean_name(object_item.name));
+                if (class_it == linux_layout->type_container.get_class_entries().end()) continue;
+                if (class_it->second.functions.empty() || object_item.valid_for_vtable != ValidForVTable::Yes) continue;
+
+                virtual_src_dumper.send(STR("#include <{}/{}_VTableOffsets_{}_FunctionBody.cpp>\n"),
+                                        linux_include_path,
+                                        base_version,
+                                        class_it->second.class_name_clean);
+            }
+        }
+        else
+        {
+            virtual_src_dumper.send(STR("        throw std::runtime_error{{\"There are no Linux layouts for UE {}.{:02}\"}};\n"),
+                                    pdb_info.major_version,
+                                    pdb_info.minor_version);
+        }
+        virtual_src_dumper.send(STR("#else // !PLATFORM_LINUX\n"));
 
         // First pass: VTable includes
         for (const auto& object_item : ConfigUtil::GetObjectItems())
@@ -104,7 +130,36 @@ namespace RC::UVTD
             }
         }
 
+        virtual_src_dumper.send(STR("#endif // PLATFORM_LINUX\n"));
         virtual_src_dumper.send(STR("\n"));
+
+        // The setters only add missing keys, so the Linux differences have to come before the Windows values.
+        if (linux_layout)
+        {
+            virtual_src_dumper.send(STR("#if PLATFORM_LINUX\n"));
+            for (const auto& [suffix_name, suffix_def] : ConfigUtil::GetSuffixDefinitions())
+            {
+                if (!suffix_def.generates_variant || !ConfigUtil::HasSuffixVariant(base_version, suffix_name)) continue;
+
+                virtual_src_dumper.send(STR("#ifdef {}\n"), suffix_def.ifdef_macro);
+                virtual_src_dumper.send(STR("        throw std::runtime_error{{\"There are no Linux {} layouts for UE {}.{:02}\"}};\n"),
+                                        suffix_name,
+                                        pdb_info.major_version,
+                                        pdb_info.minor_version);
+                virtual_src_dumper.send(STR("#endif // {}\n"), suffix_def.ifdef_macro);
+            }
+            for (const auto& object_item : ConfigUtil::GetObjectItems())
+            {
+                const auto class_name_clean = Symbols::clean_name(object_item.name);
+                if (!linux_layout->member_files.contains(class_name_clean)) continue;
+
+                virtual_src_dumper.send(STR("#include <{}/{}_MemberVariableLayout_DefaultSetter_{}.cpp>\n"),
+                                        linux_include_path,
+                                        base_version,
+                                        class_name_clean);
+            }
+            virtual_src_dumper.send(STR("#endif // PLATFORM_LINUX\n\n"));
+        }
 
         // Collect known suffixes from config to generate #ifdef blocks
         const auto& suffix_defs = ConfigUtil::GetSuffixDefinitions();
@@ -181,9 +236,13 @@ namespace RC::UVTD
 
             if (!class_entry.variables.empty())
             {
+                // Nothing is known about a class that the Linux debug info does not have, so Linux must not get the Windows values.
+                const bool is_windows_only = linux_layout && !linux_layout->type_container.get_class_entries().contains(class_it->first);
+                if (is_windows_only) virtual_src_dumper.send(STR("#if !PLATFORM_LINUX\n"));
                 virtual_src_dumper.send(STR("#include <FunctionBodies/{}_MemberVariableLayout_DefaultSetter_{}.cpp>\n"),
                                         base_version,
                                         class_name_clean_final);
+                if (is_windows_only) virtual_src_dumper.send(STR("#endif // !PLATFORM_LINUX\n"));
             }
         }
 

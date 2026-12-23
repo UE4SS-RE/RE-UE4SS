@@ -44,6 +44,22 @@ namespace RC::UVTD
     // Keep SolBindings separate as they aren't directly part of RE-UE4SS build system by default
     static std::filesystem::path sol_bindings_output_path = uvtd_output_root / "GeneratedSolBindings";
 
+    enum class TargetPlatform
+    {
+        Windows,
+        Linux,
+    };
+
+    // The folder for generated function bodies, relative to the root for the platform-independent ones.
+    auto get_function_bodies_subfolder(TargetPlatform platform) -> std::filesystem::path;
+    auto get_function_bodies_path(TargetPlatform platform) -> std::filesystem::path;
+
+    // Goes between the version and "_Template.ini" in the name of a template file.
+    auto get_template_platform_suffix(TargetPlatform platform) -> File::StringType;
+
+    // Deletes the generated function bodies of every platform.
+    auto cleanup_function_bodies() -> void;
+
 
     auto to_string_type(const char* c_str) -> File::StringType;
     auto change_prefix(File::StringType input, bool is_425_plus) -> std::optional<File::StringType>;
@@ -61,4 +77,10 @@ namespace RC::UVTD
     // Dumping an inactive variant would overwrite the unified TUObjectArray section with the
     // wrong layout, with last-record-wins deciding arbitrarily.
     auto is_inactive_uobject_array_variant(const File::StringType& class_name, const PDBNameInfo& pdb_info) -> bool;
+
+    // Returns the name that the member layout of a class is emitted under.
+    auto get_member_layout_class_name(File::StringType class_name) -> File::StringType;
+
+    // Whether both variables are at the same offset, including the bits of a bitfield.
+    auto has_same_layout(const MemberVariable& a, const MemberVariable& b) -> bool;
 } // namespace RC::UVTD
