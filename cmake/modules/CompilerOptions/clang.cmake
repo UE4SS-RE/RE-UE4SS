@@ -10,7 +10,7 @@ set(LINKER_FLAGS "-g")
 set(DEFAULT_SHARED_LINKER_FLAGS "${LINKER_FLAGS}" PARENT_SCOPE)
 set(DEFAULT_EXE_LINKER_FLAGS "${LINKER_FLAGS}" PARENT_SCOPE)
 
-set(Shipping_FLAGS "" PARENT_SCOPE)
+set(Shipping_FLAGS "-g" PARENT_SCOPE) # Add debug symbols to release
 
 # Compiler-specific definitions
 # Currently no Clang-specific definitions needed
