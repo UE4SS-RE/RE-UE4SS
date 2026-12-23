@@ -22,6 +22,7 @@ namespace RC::UVTD
         {
             SymbolNameInfo name_info = SymbolNameInfo{class_entry.valid_for_vtable, class_entry.valid_for_member_vars};
             Class& this_entry = get_or_create_class_entry(class_entry.class_name, class_entry.class_name_clean, name_info);
+            if (class_entry.total_size) this_entry.total_size = class_entry.total_size;
 
             for (const auto& [vtable_offset, function] : class_entry.functions)
             {
@@ -61,6 +62,7 @@ namespace RC::UVTD
         {
             SymbolNameInfo name_info = SymbolNameInfo{class_entry.valid_for_vtable, class_entry.valid_for_member_vars};
             Class& this_entry = get_or_create_class_entry(class_entry.class_name, class_entry.class_name_clean, name_info);
+            if (class_entry.total_size) this_entry.total_size = class_entry.total_size;
 
             for (const auto& [vtable_offset, function] : class_entry.functions)
             {
