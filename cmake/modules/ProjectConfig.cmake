@@ -21,11 +21,17 @@ option(ENABLE_IDE_SOURCE_VISIBILITY "Enable IDE visibility for source files" ON)
 option(UE4SS_SUPPRESS_THIRD_PARTY_WARNINGS "Suppress warnings from third-party libraries" ON)
 option(UE4SS_VERSION_CHECK "Enable compiler version checking" ON)
 option(RC_ENABLE_SEH_MACRO_WRAPPERS "Enable the SEH_TRY/SEH_EXCEPT macros, used for logging exceptions" OFF)
+option(UE4SS_ENABLE_TEST_SUITE "Enable the test suite" OFF)
+option(UE4SS_ENABLE_LINUX_EXPERIMENTAL_BUILD "Enable the experimental Linux build target" OFF)
 
 if (RC_ENABLE_SEH_MACRO_WRAPPERS)
     set(RC_ENABLE_SEH_MACROS_DEFINITION "SEH_DISABLE=0")
 else ()
     set(RC_ENABLE_SEH_MACROS_DEFINITION "")
+endif ()
+
+if (UE4SS_ENABLE_LINUX_EXPERIMENTAL_BUILD)
+    list(APPEND UE4SS_PLATFORM_TYPES "Linux")
 endif ()
 
 # Profiler configuration
@@ -55,6 +61,8 @@ set(UE4SS_Test_DEFINITIONS UE_BUILD_TEST STATS UE4SS_PROFILERS)
 # Platform definitions (UE4-style)
 set(UE4SS_Win64_DEFINITIONS PLATFORM_WINDOWS PLATFORM_MICROSOFT OVERRIDE_PLATFORM_HEADER_NAME=Windows UBT_COMPILED_PLATFORM=Win64)
 set(UE4SS_Win64_VARS CMAKE_SYSTEM_PROCESSOR=x86_64)
+set(UE4SS_Linux_DEFINITIONS PLATFORM_LINUX OVERRIDE_PLATFORM_HEADER_NAME=Clang UBT_COMPILED_PLATFORM=Linux)
+set(UE4SS_Linux_VARS CMAKE_SYSTEM_PROCESSOR=x86_64)
 
 # Initializes the project configuration
 #
