@@ -68,14 +68,14 @@ namespace RC::String::detail
     template <typename CharT>
     auto decode_utf16(std::basic_string_view<CharT> input, std::size_t& index) -> char32_t
     {
-        const auto start = index;
         const auto first = static_cast<char32_t>(input[index++]);
         if (first < 0xD800 || first > 0xDFFF) return first;
-        if (first >= 0xDC00) conversion_error("Unpaired UTF-16 low surrogate", start);
-        if (index == input.size()) conversion_error("Incomplete UTF-16 surrogate pair", start);
+        // Unpaired surrogates become U+FFFD because game strings can be cut in the middle of a pair.
+        if (first >= 0xDC00) return 0xFFFD;
+        if (index == input.size()) return 0xFFFD;
 
         const auto second = static_cast<char32_t>(input[index]);
-        if (second < 0xDC00 || second > 0xDFFF) conversion_error("Expected UTF-16 low surrogate", index);
+        if (second < 0xDC00 || second > 0xDFFF) return 0xFFFD;
         ++index;
         return 0x10000 + ((first - 0xD800) << 10) + (second - 0xDC00);
     }
