@@ -79,6 +79,9 @@ Fixed a crash when setting a struct from a table that holds a struct read from a
 Fixed setting a struct from a table when the struct has an array, set, or map field: the field was filled from the struct's own table, so `Curve.FloatCurve = { Keys = { ... }, DefaultValue = 7.0 }` wrote no keys and skipped `DefaultValue`. An array of structs that each hold an array field no longer crashes. ([UE4SS #1507](https://github.com/UE4SS-RE/RE-UE4SS/pull/1507))  
 
 ### C++ API
+Fixed a crash when C++ mods that use hooks or `register_on_*` events were restarted or uninstalled.
+
+Fixed C++ mods not receiving `on_unreal_init`, `on_program_start` and `on_cpp_mods_loaded` when started or restarted on their own from the Mods tab, and `on_program_start` when all mods were restarted.
 
 ### BPModLoader
 
