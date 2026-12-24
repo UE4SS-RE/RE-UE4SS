@@ -66,8 +66,8 @@ namespace RC
         // remove new line(s) and tabs
         auto result = std::regex_replace(to_wstring(std::system_error(ec).what()), std::wregex(L"(\t|\r?\n)"), L" ");
         // right trim
-        result.erase(std::ranges::find_if(std::ranges::reverse_view(result), [](const CharType c) -> bool {
-            return !std::isspace<CharType>(c, std::locale::classic());
+        result.erase(std::ranges::find_if(std::ranges::reverse_view(result), [](const wchar_t c) -> bool {
+            return !std::isspace<wchar_t>(c, std::locale::classic());
         }).base(), result.end());
 
         return ensure_str(result);
