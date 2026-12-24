@@ -2509,6 +2509,11 @@ namespace RC::GUI
             has_out_params = true;
             FString param_text{};
             auto container_ptr = FindOutParamValueAddress(context.TheStack, param);
+            if (!container_ptr)
+            {
+                buffer.append(fmt::format(STR("    {} = <Not Available>\n"), param->GetName()));
+                continue;
+            }
             param->ExportTextItem(param_text, container_ptr, container_ptr, std::bit_cast<UObject*>(function), NULL);
             buffer.append(fmt::format(STR("    {} = {}\n"), param->GetName(), *param_text));
         }
@@ -2519,7 +2524,12 @@ namespace RC::GUI
 
         buffer.append(STR("  ReturnValue\n"));
         auto return_property = function->GetReturnProperty();
-        if (return_property)
+        if (return_property && !context.RESULT_DECL)
+        {
+            // Blueprints can call a function without storing its return value
+            buffer.append(STR("    <Not Available>"));
+        }
+        else if (return_property)
         {
             FString return_property_text{};
             auto container_ptr = context.RESULT_DECL;
