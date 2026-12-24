@@ -212,6 +212,7 @@ namespace RC
         }
 
       private:
+        friend auto setup_lua_global_functions_internal(const LuaMadeSimple::Lua&, Mod::IsTrueMod) -> void;
         static auto ensure_engine_tick_hooked() -> void;
         static auto ensure_process_event_hooked(LuaMod* mod) -> void;
 

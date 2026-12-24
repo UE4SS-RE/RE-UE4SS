@@ -2261,6 +2261,8 @@ No overload found for function 'NotifyOnNewObject'.
 Overloads:
 #1: NotifyOnNewObject(string UClassName, LuaFunction Callback))"};
 
+            LuaMod::ensure_engine_tick_hooked();
+
             if (!lua.is_string())
             {
                 lua.throw_error(error_overload_not_found);
