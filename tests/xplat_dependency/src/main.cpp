@@ -6,17 +6,18 @@
 
 using namespace RC;
 
-#define TEST_BEGIN_PROCESSING() bool total_result{};
-#define TEST_END_PROCESSING() return total_result ? EXIT_SUCCESS : EXIT_FAILURE;
+#define TEST_BEGIN_PROCESSING() int total_result = EXIT_SUCCESS
+#define TEST_END_PROCESSING() return total_result
 #define RUN_TEST(Name)                                                                                                                                         \
     do                                                                                                                                                         \
     {                                                                                                                                                          \
-        if (total_result = Name(); total_result)                                                                                                               \
+        if (Name())                                                                                                                                            \
         {                                                                                                                                                      \
             std::cout << "Test succeeded: " << #Name << "\n";                                                                                                  \
         }                                                                                                                                                      \
         else                                                                                                                                                   \
         {                                                                                                                                                      \
+            total_result = EXIT_FAILURE;                                                                                                                       \
             std::cerr << "Test FAILED: " << #Name << "\n";                                                                                                     \
         }                                                                                                                                                      \
     } while (0)
