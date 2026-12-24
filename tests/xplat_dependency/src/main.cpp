@@ -6,12 +6,12 @@
 
 using namespace RC;
 
-#define TEST_BEGIN_PROCESSING() int result = EXIT_FAILURE
-#define TEST_END_PROCESSING() return result
+#define TEST_BEGIN_PROCESSING() bool total_result{};
+#define TEST_END_PROCESSING() return total_result ? EXIT_SUCCESS : EXIT_FAILURE;
 #define RUN_TEST(Name)                                                                                                                                         \
     do                                                                                                                                                         \
     {                                                                                                                                                          \
-        if (Name())                                                                                                                                            \
+        if (total_result = Name(); total_result)                                                                                                               \
         {                                                                                                                                                      \
             std::cout << "Test succeeded: " << #Name << "\n";                                                                                                  \
         }                                                                                                                                                      \
