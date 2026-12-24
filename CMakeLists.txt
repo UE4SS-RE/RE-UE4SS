@@ -27,6 +27,9 @@ if(NOT UE4SS_LINUX_TESTS_ONLY)
     enable_language(CXX ASM_MASM)
 endif()
 
+# Example mod options
+option(UE4SS_BUILD_EXAMPLE_MODS "Enable building of UE4SS example mods" OFF)
+
 # Profilers option
 option(UE4SS_PROFILERS "Enable UE4SS profiling features" OFF)
 if(UE4SS_PROFILERS)
@@ -96,6 +99,10 @@ setup_build_configuration()
 add_subdirectory("deps")
 if(NOT UE4SS_LINUX_TESTS_ONLY)
     add_subdirectory("cppmods")
+endif()
+
+if(UE4SS_BUILD_EXAMPLE_MODS)
+    add_subdirectory("examplemods")
 endif()
 
 foreach(project ${PROJECTS})
