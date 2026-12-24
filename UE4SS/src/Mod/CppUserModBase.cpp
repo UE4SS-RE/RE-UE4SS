@@ -16,6 +16,11 @@ namespace RC
     public:
         // Singleton for retrieving (and lazy-constructing) a ModEventDispatcher for the supplied mod.
         static auto Get(CppUserModBase*) -> ModEventDispatcher&;
+        // Must be called when the mod is destroyed, otherwise a new mod at the same address would call into the old mod's unloaded dll.
+        static auto Remove(CppUserModBase*) -> void;
+
+    private:
+        static auto GetDispatchers() -> std::unordered_map<CppUserModBase*, ModEventDispatcher>&;
 
     public:
         // Members may not use STL types.
@@ -35,9 +40,19 @@ namespace RC
 
     auto ModEventDispatcher::Get(CppUserModBase* mod) -> ModEventDispatcher&
     {
-        static std::unordered_map<CppUserModBase*, ModEventDispatcher> s_dispatchers{};
-        auto [it, _] = s_dispatchers.try_emplace(mod, ModEventDispatcher{});
+        auto [it, _] = GetDispatchers().try_emplace(mod, ModEventDispatcher{});
         return it->second;
+    }
+
+    auto ModEventDispatcher::Remove(CppUserModBase* mod) -> void
+    {
+        GetDispatchers().erase(mod);
+    }
+
+    auto ModEventDispatcher::GetDispatchers() -> std::unordered_map<CppUserModBase*, ModEventDispatcher>&
+    {
+        static std::unordered_map<CppUserModBase*, ModEventDispatcher> s_dispatchers{};
+        return s_dispatchers;
     }
 
     CppUserModBase::CppUserModBase()
@@ -50,6 +65,8 @@ namespace RC
 
     CppUserModBase::~CppUserModBase()
     {
+        ModEventDispatcher::Remove(this);
+
         for (const auto& tab : GUITabs)
         {
             if (tab)
