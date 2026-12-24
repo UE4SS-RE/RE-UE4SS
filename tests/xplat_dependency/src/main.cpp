@@ -23,11 +23,15 @@ using namespace RC;
     } while (0)
 
 auto run_string_conversion_tests() -> bool;
+auto run_sys_error_tests() -> bool;
+auto run_helpers_platform_tests() -> bool;
 
 static auto run_tests() -> int
 {
     TEST_BEGIN_PROCESSING();
     RUN_TEST(run_string_conversion_tests);
+    RUN_TEST(run_sys_error_tests);
+    RUN_TEST(run_helpers_platform_tests);
     TEST_END_PROCESSING();
 }
 

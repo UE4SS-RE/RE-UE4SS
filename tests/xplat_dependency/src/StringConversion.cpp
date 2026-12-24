@@ -100,8 +100,14 @@ auto run_string_conversion_tests() -> bool
     check("wide to UTF-8 view", [&] {
         return RC::to_string(std::wstring_view{wide}) == bytes;
     });
-    check("UTF-16 to UTF-8", [&] {
+    check("UTF-16 to UTF-8 string", [&] {
         return RC::to_string(utf16) == bytes;
+    });
+    check("UTF-16 to UTF-8 pointer", [&] {
+        return RC::to_string(utf16.c_str()) == bytes;
+    });
+    check("UTF-16 to UTF-8 view", [&] {
+        return RC::to_string(std::u16string_view{utf16}) == bytes;
     });
     check("ensure_str", [&] {
         return RC::ensure_str(bytes) == native;
