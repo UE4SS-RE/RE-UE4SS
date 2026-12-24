@@ -1100,6 +1100,7 @@ namespace RC
             install_lua_mods();
             LuaMod::on_program_start();
             fire_program_start_for_cpp_mods();
+            m_is_program_started = true;
             start_lua_mods();
         });
 
@@ -1856,6 +1857,32 @@ namespace RC
         Output::send(STR("All mods re-installed\n"));
     }
 
+    // Fires the startup events for a single C++ mod that was started after UE4SS was initialized.
+    static auto fire_startup_events_for_cpp_mod(UE4SSProgram* self, CppMod* mod) -> void
+    {
+        const auto user_mod = mod->get_user_mod();
+        if (!user_mod)
+        {
+            return;
+        }
+
+        // NOTE: The legacy virtual events must still be called in order to keep old mods working.
+        user_mod->dispatch_on_all_cpp_mods_loaded();
+        mod->fire_on_cpp_mods_loaded();
+
+        if (Unreal::UnrealInitializer::IsInitialized())
+        {
+            user_mod->dispatch_on_unreal_init();
+            mod->fire_unreal_init();
+        }
+
+        if (self->is_program_started())
+        {
+            user_mod->dispatch_on_program_start();
+            mod->fire_program_start();
+        }
+    }
+
     template <typename T>
     static auto queue_reinstall_mod_internal(UE4SSProgram* self, T* mod) -> void
     {
@@ -1897,10 +1924,14 @@ namespace RC
 
         // Create a new Mod for this mod (same as setup_mods does)
         auto new_mod = std::make_unique<T>(*self, std::move(mod_name), std::move(mod_path));
-        Mod* new_mod_ptr = new_mod.get();
+        T* new_mod_ptr = new_mod.get();
         self->m_mods.emplace_back(std::move(new_mod));
 
         new_mod_ptr->start_mod();
+        if constexpr (std::is_same_v<T, CppMod>)
+        {
+            fire_startup_events_for_cpp_mod(self, new_mod_ptr);
+        }
 
         self->m_mods_are_being_touched = false;
 
@@ -2169,6 +2200,10 @@ namespace RC
 
         const auto& mod = self->m_mods.emplace_back(std::make_unique<T>(*self, std::move(mod_name), std::filesystem::path(mod_path)));
         mod->start_mod();
+        if constexpr (std::is_same_v<T, CppMod>)
+        {
+            fire_startup_events_for_cpp_mod(self, static_cast<CppMod*>(mod.get()));
+        }
 
         Output::send(STR("Mod '{}' started\n"), mod->get_name());
     }

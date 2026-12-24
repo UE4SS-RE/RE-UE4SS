@@ -97,7 +97,7 @@ namespace RC
         static inline std::atomic_bool cpp_mods_done_loading{};
 
       public:
-        bool m_is_program_started;
+        bool m_is_program_started{};
 
       protected:
 #ifdef HAS_INPUT
