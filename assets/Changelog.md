@@ -68,6 +68,8 @@ Updated the CMake build to use [PolyHook's upstream IAT fix](https://github.com/
 ### UHT Dumper
 
 ### Lua API
+Fixed `RegisterHook` running the callbacks of Blueprint functions whose names only differ by the number at the end, such as `InpActEvt_Dash_K2Node_InputActionEvent_56` and `InpActEvt_Dash_K2Node_InputActionEvent_57`, for each other.  
+
 Fixed `DataTable:AddRow` and copying a `UScriptStruct` failing on UE 5.7+ with "Virtual UScriptStruct::ICppStructOps::Copy is unavailable". ([UE4SS #1501](https://github.com/UE4SS-RE/RE-UE4SS/issues/1501))  
 
 Fixed a freeze when a Lua `RegisterHook` callback on a Blueprint function calls `LoadAsset` while the async loading thread is on: the `StaticConstructObject` hook no longer waits for `m_thread_actions_mutex` on other threads. ([UE4SS #1504](https://github.com/UE4SS-RE/RE-UE4SS/issues/1504))  
