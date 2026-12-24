@@ -1149,7 +1149,7 @@ namespace RC
     {
         for (auto it = container.begin(); it != container.end(); ++it)
         {
-            if (it->names.size() >= 1 && in_name.Equals(it->names[0]))
+            if (it->names.size() >= 1 && it->names[0] == in_name)
             {
                 return &*it;
             }
@@ -1173,7 +1173,7 @@ namespace RC
             }
             for (const auto& [index, name] : std::ranges::enumerate_view(it->names))
             {
-                if (!name.Equals(in_name[index]))
+                if (name != in_name[index])
                 {
                     found = false;
                 }
