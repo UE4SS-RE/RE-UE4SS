@@ -211,9 +211,10 @@ namespace RC
             m_async_thread = std::jthread{&Mod::update_async, this};
         }
 
-      private:
-        friend auto setup_lua_global_functions_internal(const LuaMadeSimple::Lua&, Mod::IsTrueMod) -> void;
+      public:
         static auto ensure_engine_tick_hooked() -> void;
+
+      private:
         static auto ensure_process_event_hooked(LuaMod* mod) -> void;
 
         static auto custom_module_searcher(lua_State* L) -> int;
