@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <optional>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -57,7 +58,7 @@ namespace RC::UVTD
         auto get_bases(const DwarfDie& class_die) -> std::vector<DwarfDie>;
         auto get_primary_base(const DwarfDie& class_die) -> std::optional<DwarfDie>;
         auto get_slot_count(const DwarfDie& class_die) -> uint32_t;
-        auto has_virtual_destructor(const DwarfDie& class_die) -> bool;
+        auto get_destructor_slot(const DwarfDie& class_die) -> std::optional<uint32_t>;
         auto has_virtual_function(const DwarfDie& class_die, std::string_view name) -> bool;
         auto overrides_secondary_base(const DwarfDie& class_die, std::string_view name) -> bool;
 

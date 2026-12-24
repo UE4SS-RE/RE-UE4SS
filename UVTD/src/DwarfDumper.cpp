@@ -363,24 +363,35 @@ namespace RC::UVTD
         const auto primary_base = get_primary_base(class_die);
         uint32_t count = primary_base ? get_slot_count(*primary_base) : 0;
         m_reader.for_each_child(class_die, [&](const DwarfDie& child) {
-            if (child.tag != DwarfTag::Subprogram || !child.is_virtual || !child.vtable_slot) return;
-            const uint32_t used_slots = child.name.starts_with('~') ? 2 : 1;
-            count = std::max(count, static_cast<uint32_t>(*child.vtable_slot) + used_slots);
+            if (child.tag != DwarfTag::Subprogram || !child.is_virtual || !child.vtable_slot || child.name.starts_with('~')) return;
+            count = std::max(count, static_cast<uint32_t>(*child.vtable_slot) + 1);
         });
+        if (const auto destructor_slot = get_destructor_slot(class_die)) count = std::max(count, *destructor_slot + 2);
 
         m_slot_counts.emplace(class_die.offset, count);
         return count;
     }
 
-    auto DwarfDumper::has_virtual_destructor(const DwarfDie& class_die) -> bool
+    auto DwarfDumper::get_destructor_slot(const DwarfDie& class_die) -> std::optional<uint32_t>
     {
-        bool result{};
-        m_reader.for_each_child(class_die, [&](const DwarfDie& child) {
-            result |= child.tag == DwarfTag::Subprogram && child.is_virtual && child.name.starts_with('~');
-        });
-        if (result) return true;
         const auto primary_base = get_primary_base(class_die);
-        return primary_base && has_virtual_destructor(*primary_base);
+        if (primary_base)
+        {
+            if (const auto slot = get_destructor_slot(*primary_base)) return slot;
+        }
+
+        // Clang always writes slot 0 for a destructor, because it has two of them.
+        // The real slots come right after the last new function that was declared before it.
+        uint32_t next_slot = primary_base ? get_slot_count(*primary_base) : 0;
+        std::optional<uint32_t> result{};
+        m_reader.for_each_child(class_die, [&](const DwarfDie& child) {
+            if (result || child.tag != DwarfTag::Subprogram || !child.is_virtual || !child.vtable_slot) return;
+            if (child.name.starts_with('~'))
+                result = next_slot;
+            else
+                next_slot = std::max(next_slot, static_cast<uint32_t>(*child.vtable_slot) + 1);
+        });
+        return result;
     }
 
     auto DwarfDumper::has_virtual_function(const DwarfDie& class_die, std::string_view name) -> bool
@@ -430,21 +441,24 @@ namespace RC::UVTD
         };
 
         // The ini files are read by line order, and every derived class starts with one line for the inherited destructor.
-        if (primary_base && has_virtual_destructor(*primary_base)) add_destructor(0, complete_destructor_name);
+        const auto inherited_destructor_slot = primary_base ? get_destructor_slot(*primary_base) : std::nullopt;
+        if (inherited_destructor_slot) add_destructor(*inherited_destructor_slot, complete_destructor_name);
 
         m_reader.for_each_child(class_die, [&](const DwarfDie& child) {
             if (child.tag != DwarfTag::Subprogram || !child.is_virtual || !child.vtable_slot) return;
 
+            if (child.name.starts_with('~'))
+            {
+                if (inherited_destructor_slot) return;
+                const auto destructor_slot = *get_destructor_slot(class_die);
+                add_destructor(destructor_slot, complete_destructor_name);
+                add_destructor(destructor_slot + 1, deleting_destructor_name);
+                return;
+            }
+
             // Overrides reuse the slot of the primary base, so only functions past its end are new.
             const auto slot = static_cast<uint32_t>(*child.vtable_slot);
             if (slot < base_slots) return;
-
-            if (child.name.starts_with('~'))
-            {
-                add_destructor(slot, complete_destructor_name);
-                add_destructor(slot + 1, deleting_destructor_name);
-                return;
-            }
 
             MethodBody function{};
             function.signature = get_method_signature(child);
