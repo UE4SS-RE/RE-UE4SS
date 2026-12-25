@@ -277,7 +277,7 @@ namespace RC::UEGenerator
     {
         if (!class_context)
         {
-            throw std::runtime_error(RC::fmt("Delegate property %S has no class context to name it from", property->GetName().c_str()));
+            throw std::runtime_error(RC::fmt("Delegate property %s has no class context to name it from", to_string(property->GetName()).c_str()));
         }
         return class_context->GetName();
     }
@@ -287,7 +287,7 @@ namespace RC::UEGenerator
         auto* property_class = field_path_property->GetPropertyClass();
         if (!property_class)
         {
-            throw std::runtime_error(RC::fmt("FieldPathProperty %S has no property class", field_path_property->GetName().c_str()));
+            throw std::runtime_error(RC::fmt("FieldPathProperty %s has no property class", to_string(field_path_property->GetName()).c_str()));
         }
         return property_class->GetName();
     }
@@ -324,7 +324,7 @@ namespace RC::UEGenerator
 
             if (uenum == NULL)
             {
-                throw std::runtime_error(RC::fmt("EnumProperty %S does not have a valid Enum value", property->GetName().c_str()));
+                throw std::runtime_error(RC::fmt("EnumProperty %s does not have a valid Enum value", to_string(property->GetName()).c_str()));
             }
 
             const StringType enum_type_name = get_native_enum_name(uenum);
@@ -570,7 +570,7 @@ namespace RC::UEGenerator
 
             if (script_struct == NULL)
             {
-                throw std::runtime_error(RC::fmt("Struct is NULL for StructProperty %S", property->GetName().c_str()));
+                throw std::runtime_error(RC::fmt("Struct is NULL for StructProperty %s", to_string(property->GetName()).c_str()));
             }
 
             const StringType native_struct_name = get_native_struct_name(script_struct);
@@ -705,7 +705,7 @@ namespace RC::UEGenerator
             return STR("FText");
         }
 
-        throw std::runtime_error(RC::fmt("Unsupported property class %S", field_class_name.c_str()));
+        throw std::runtime_error(RC::fmt("Unsupported property class %s", to_string(field_class_name).c_str()));
     }
 
     auto generate_property_lua_name(FProperty* property, bool is_top_level_declaration, UObject* class_context) -> File::StringType
@@ -735,7 +735,7 @@ namespace RC::UEGenerator
 
             if (uenum == NULL)
             {
-                throw std::runtime_error(RC::fmt("EnumProperty %S does not have a valid Enum value", property->GetName().c_str()));
+                throw std::runtime_error(RC::fmt("EnumProperty %s does not have a valid Enum value", to_string(property->GetName()).c_str()));
             }
 
             const StringType enum_type_name = get_native_enum_name(uenum);
@@ -922,7 +922,7 @@ namespace RC::UEGenerator
 
             if (script_struct == NULL)
             {
-                throw std::runtime_error(RC::fmt("Struct is NULL for StructProperty %S", property->GetName().c_str()));
+                throw std::runtime_error(RC::fmt("Struct is NULL for StructProperty %s", to_string(property->GetName()).c_str()));
             }
 
             const StringType native_struct_name = get_native_struct_name(script_struct);
@@ -1030,14 +1030,14 @@ namespace RC::UEGenerator
             return STR("FText");
         }
 
-        throw std::runtime_error(RC::fmt("Unsupported property class %S", field_class_name.c_str()));
+        throw std::runtime_error(RC::fmt("Unsupported property class %s", to_string(field_class_name).c_str()));
     }
 
     auto get_native_delegate_type_name(Unreal::UFunction* signature_function, Unreal::UClass* current_class, bool strip_outer_name) -> File::StringType
     {
         if (!is_delegate_signature_function(signature_function))
         {
-            throw std::runtime_error(RC::fmt("Function %S is not a delegate signature function", signature_function->GetName().c_str()));
+            throw std::runtime_error(RC::fmt("Function %s is not a delegate signature function", to_string(signature_function->GetName()).c_str()));
         }
 
         // Delegate names always start with F and have __DelegateSignature postfix
@@ -1070,7 +1070,7 @@ namespace RC::UEGenerator
         else if (!delegate_outer->IsA<Unreal::UPackage>())
         {
             // Delegate signature functions should never exist outside the UPackage or UClass
-            throw std::runtime_error(RC::fmt("Delegate signature function %S does not have class or package as outer", delegate_outer->GetName().c_str()));
+            throw std::runtime_error(RC::fmt("Delegate signature function %s does not have class or package as outer", to_string(delegate_outer->GetName()).c_str()));
         }
         return delegate_type_name;
     }
@@ -1084,7 +1084,7 @@ namespace RC::UEGenerator
     {
         if (!is_delegate_signature_function(signature_function))
         {
-            throw std::runtime_error(RC::fmt("Function %S is not a delegate signature function", signature_function->GetName().c_str()));
+            throw std::runtime_error(RC::fmt("Function %s is not a delegate signature function", to_string(signature_function->GetName()).c_str()));
         }
 
         // Delegate names always start with F and have __DelegateSignature postfix

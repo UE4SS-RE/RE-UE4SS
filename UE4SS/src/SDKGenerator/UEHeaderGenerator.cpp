@@ -680,7 +680,7 @@ namespace RC::UEGenerator
         auto function_flags = signature_function->GetFunctionFlags();
         if ((function_flags & Unreal::FUNC_Delegate) == 0)
         {
-            throw std::runtime_error(RC::fmt("Delegate Signature function %S is missing FUNC_Delegate flag", signature_function->GetName().c_str()));
+            throw std::runtime_error(RC::fmt("Delegate Signature function %s is missing FUNC_Delegate flag", to_string(signature_function->GetName()).c_str()));
         }
 
         // TODO not particularly nice or reliable, but will do for now
@@ -1206,7 +1206,7 @@ namespace RC::UEGenerator
             UEnum* uenum = p_enum_property->GetEnum();
             if (uenum == NULL)
             {
-                throw std::runtime_error(RC::fmt("EnumProperty %S does not have a valid Enum value", property->GetName().c_str()));
+                throw std::runtime_error(RC::fmt("EnumProperty %s does not have a valid Enum value", to_string(property->GetName()).c_str()));
             }
 
             FNumericProperty* underlying_property = p_enum_property->GetUnderlyingProperty();
@@ -1762,7 +1762,7 @@ namespace RC::UEGenerator
             UScriptStruct* ScriptStruct = StructProperty->get_script_struct();
 
             if (ScriptStruct == NULL) {
-                throw std::runtime_error(RC::fmt("Struct is NULL for StructProperty %S", Property->GetName().c_str()));
+                throw std::runtime_error(RC::fmt("Struct is NULL for StructProperty %s", to_string(Property->GetName()).c_str()));
             }
 
             void* StructDataPointer = StructProperty->container_ptr_to_value_ptr<void>(Object);
@@ -2428,7 +2428,7 @@ namespace RC::UEGenerator
             UEnum* uenum = enum_property->GetEnum();
             if (uenum == NULL)
             {
-                throw std::runtime_error(RC::fmt("EnumProperty %S does not have a valid Enum value", property->GetName().c_str()));
+                throw std::runtime_error(RC::fmt("EnumProperty %s does not have a valid Enum value", to_string(property->GetName()).c_str()));
             }
             if (context.source_file != NULL)
             {
@@ -2671,7 +2671,7 @@ namespace RC::UEGenerator
 
             if (script_struct == NULL)
             {
-                throw std::runtime_error(RC::fmt("Struct is NULL for StructProperty %S", property->GetName().c_str()));
+                throw std::runtime_error(RC::fmt("Struct is NULL for StructProperty %s", to_string(property->GetName()).c_str()));
             }
             const StringType native_struct_name = get_native_struct_name(script_struct);
 
@@ -2809,9 +2809,9 @@ namespace RC::UEGenerator
             return STR("FText");
         }
 
-        throw std::runtime_error(RC::fmt("[generate_property_type_declaration] Unsupported property class '%S', full name: '%S'",
-                                         field_class_name.c_str(),
-                                         property->GetFullName().c_str()));
+        throw std::runtime_error(RC::fmt("[generate_property_type_declaration] Unsupported property class '%s', full name: '%s'",
+                                         to_string(field_class_name).c_str(),
+                                         to_string(property->GetFullName()).c_str()));
     }
     //*/
 
@@ -3411,7 +3411,7 @@ namespace RC::UEGenerator
 
             if (uenum == NULL)
             {
-                throw std::runtime_error(RC::fmt("EnumProperty %S does not have a valid Enum value", property->GetName().c_str()));
+                throw std::runtime_error(RC::fmt("EnumProperty %s does not have a valid Enum value", to_string(property->GetName()).c_str()));
             }
             const int64_t first_enum_constant_value = uenum->GetEnumNameByIndex(0).Value;
             return generate_enum_value(uenum, first_enum_constant_value);
@@ -3460,7 +3460,7 @@ namespace RC::UEGenerator
 
             if (script_struct == NULL)
             {
-                throw std::runtime_error(RC::fmt("Struct is NULL for StructProperty %S", property->GetName().c_str()));
+                throw std::runtime_error(RC::fmt("Struct is NULL for StructProperty %s", to_string(property->GetName()).c_str()));
             }
             const StringType native_struct_name = get_native_struct_name(script_struct);
             return fmt::format(STR("{}{{}}"), native_struct_name);
@@ -3541,9 +3541,9 @@ namespace RC::UEGenerator
             return STR("FText::GetEmpty()");
         }
 
-        throw std::runtime_error(RC::fmt("[generate_default_property_value] Unsupported property class '%S', full name: '%S'",
-                                         field_class_name.c_str(),
-                                         property->GetFullName().c_str()));
+        throw std::runtime_error(RC::fmt("[generate_default_property_value] Unsupported property class '%s', full name: '%s'",
+                                         to_string(field_class_name).c_str(),
+                                         to_string(property->GetFullName()).c_str()));
     }
 
     auto UEHeaderGenerator::get_class_blueprint_info(UClass* uclass) -> ClassBlueprintInfo
@@ -4026,18 +4026,18 @@ namespace RC::UEGenerator
         {
             if (!is_delegate_signature_function(function))
             {
-                throw std::runtime_error(RC::fmt("Function %S is not a delegate signature function", function->GetName().c_str()));
+                throw std::runtime_error(RC::fmt("Function %s is not a delegate signature function", to_string(function->GetName()).c_str()));
             }
             if (!function->GetOuterPrivate()->IsA<UPackage>())
             {
-                throw std::runtime_error(RC::fmt("Delegate Signature Function %S does not have a UPackage as it's owner", function->GetName().c_str()));
+                throw std::runtime_error(RC::fmt("Delegate Signature Function %s does not have a UPackage as it's owner", to_string(function->GetName()).c_str()));
             }
             generate_global_delegate_declaration(function, NULL, header_file);
         }
         else
         {
             throw std::runtime_error(
-                    RC::fmt("Provided object %S is not of a supported type: %S", object->GetName().c_str(), object->GetClassPrivate()->GetName().c_str()));
+                    RC::fmt("Provided object %s is not of a supported type: %s", to_string(object->GetName()).c_str(), to_string(object->GetClassPrivate()->GetName()).c_str()));
         }
 
         auto iterator = this->m_module_dependencies.find(module_name);
@@ -4146,7 +4146,7 @@ namespace RC::UEGenerator
         if (header_name.empty())
         {
             // Unsupported dependency object type
-            throw std::runtime_error(RC::fmt("Unsupported dependency object type %S: %S", object->GetClassPrivate()->GetName().c_str(), object->GetName().c_str()));
+            throw std::runtime_error(RC::fmt("Unsupported dependency object type %s: %s", to_string(object->GetClassPrivate()->GetName()).c_str(), to_string(object->GetName()).c_str()));
         }
 
         if (get_existing_header)
