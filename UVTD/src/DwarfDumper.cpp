@@ -283,7 +283,7 @@ namespace RC::UVTD
             const auto unqualified = get_unqualified_name(name);
             unqualified_names.emplace(unqualified.substr(0, unqualified.find(STR('<'))));
         }
-        for (const auto name : {STR("FSetHashBucket"), STR("FFixedUObjectArray"), STR("FChunkedFixedUObjectArray")})
+        for (const auto name : {STR("FSetHashBucket"), STR("TArray"), STR("FFixedUObjectArray"), STR("FChunkedFixedUObjectArray")})
         {
             unqualified_names.emplace(name);
         }
