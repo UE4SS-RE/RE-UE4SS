@@ -79,8 +79,8 @@ namespace RC::GUI::KismetDebuggerMod
     }
 
     template <unsigned N> void hook_all() {
-        GNativesOriginal[N - 1] = GNatives_Internal[N - 1];
-        GNatives_Internal[N - 1] = &hook_expr<N - 1>;
+        GNativesOriginal[N - 1] = GetGNativesEntry(N - 1);
+        GetGNativesEntry(N - 1) = &hook_expr<N - 1>;
         hook_all<N - 1>();
     }
     template <> void hook_all<0>() {}
@@ -230,7 +230,7 @@ namespace RC::GUI::KismetDebuggerMod
         {
             for (int i = 0; i < EExprToken::EX_Max; i++)
             {
-                GNatives_Internal[i] = GNativesOriginal[i];
+                GetGNativesEntry(i) = GNativesOriginal[i];
             }
             is_hooked = false;
             should_pause = false;
@@ -285,7 +285,7 @@ namespace RC::GUI::KismetDebuggerMod
     {
         for (int i = 0; i < EExprToken::EX_Max; i++)
         {
-            GNatives_Internal[i] = GNativesOriginal[i];
+            GetGNativesEntry(i) = GNativesOriginal[i];
         }
         is_hooked = false;
         should_pause = false;
