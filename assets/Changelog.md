@@ -20,6 +20,8 @@ Added a custom `ProcessLocalScriptFunction` signature for Serpent's Gaze (UE 5.8
 For Lua mods, this is propagated as a Lua error.  
 For C++ mods, a std::range_error exception will be thrown.
 
+Added custom game configuration for Phantom Blade Zero ([UE4SS #1484](https://github.com/UE4SS-RE/RE-UE4SS/pull/1484))
+
 ### Live View
 
 Added right-click context menu to rows in the LiveView Watches table to remove watches and clear history. ([UE4SS #1469](https://github.com/UE4SS-RE/RE-UE4SS/pull/1469))
@@ -37,7 +39,10 @@ Added wrappers for common UMG widgets, `APawn`, `ACharacter`, and `UCharacterMov
 
 Added `UE_DECLARE_BP_PROPERTY` and `UE_DEFINE_BP_PROPERTY` macros for accessing properties by name from C++ classes. ([UEPseudo #194](https://github.com/Re-UE4SS/UEPseudo/pull/194))  
 
-Added example C++ mod `CppWidgets`, which shows how to create a text widget. ([UE4SS #1518](https://github.com/UE4SS-RE/RE-UE4SS/pull/1518))  
+Added example C++ mod `CppWidgets`, which shows how to create a text widget. ([UE4SS #1518](https://github.com/UE4SS-RE/RE-UE4SS/pull/1518))
+
+Added macro `UE_SHALLOW_COPY_STRING`, used for copying strings that UE doesn't mutate.  
+This means UE4SS will free the string buffer, not UE. ([UEPseudo 466ce19](https://github.com/Re-UE4SS/UEPseudo/commit/466ce19))
 
 ### BPModLoader
 
@@ -69,12 +74,29 @@ Updated the CMake build to use [PolyHook's upstream IAT fix](https://github.com/
 
 ### General
 
+Fixed function address resolution sometimes not working for ProcessEvent etc. ([UE4SS 5f5e8b7](https://github.com/UE4SS-RE/RE-UE4SS/commit/5f5e8b7))
+
+Fixed auto-reloading mods (ini: EnableAutoReloadingLuaMods = 1) not working because of a failure to detect filesystem changes if a directory was missing.  
+This could happen if ModsFolderPath, ModsFolderPaths, or the UE4SS_MODS_PATHS environment variable were used. ([UE4SS db6627f](https://github.com/UE4SS-RE/RE-UE4SS/commit/db6627f))
+
+Fixed several FHashBucket related bugs, which were causing issues for FUObjectHashTables.
+
+Only resolve Conv_NameToString when the FName::ToString scan failed or was not requested. ([UEPseudo 0c640e5](https://github.com/Re-UE4SS/UEPseudo/commit/0c640e5))
+
+Fixed a cache growing even when the cache system was disabled. ([UEPseudo 52b7a8c](https://github.com/Re-UE4SS/UEPseudo/commit/52b7a8c))
+
+Fixed property access in engine versions <4.17 ([UEPseudo eb5386d](https://github.com/Re-UE4SS/UEPseudo/commit/eb5386d))
+
+Fixed a few memory leaks ([UEPseudo #193](https://github.com/Re-UE4SS/UEPseudo/pull/193))
+
+Fixed FMemory::QuantizeSize in engine versions <=4.10 ([UEPseudo d4c0e0b](https://github.com/Re-UE4SS/UEPseudo/commit/d4c0e0b))
+
 ### Live View
 
 ### UHT Dumper
 
 ### Lua API
-Fixed `RegisterHook` running the callbacks of Blueprint functions whose names only differ by the number at the end, such as `InpActEvt_Dash_K2Node_InputActionEvent_56` and `InpActEvt_Dash_K2Node_InputActionEvent_57`, for each other.  
+Fixed `RegisterHook` running the callbacks of Blueprint functions whose names only differ by the number at the end, such as `InpActEvt_Dash_K2Node_InputActionEvent_56` and `InpActEvt_Dash_K2Node_InputActionEvent_57`, for each other. ([UE4SS 56f9052](https://github.com/UE4SS-RE/RE-UE4SS/commit/56f9052))
 
 Fixed `DataTable:AddRow` and copying a `UScriptStruct` failing on UE 5.7+ with "Virtual UScriptStruct::ICppStructOps::Copy is unavailable". ([UE4SS #1501](https://github.com/UE4SS-RE/RE-UE4SS/issues/1501))  
 
@@ -86,10 +108,16 @@ Fixed a crash when setting a struct from a table that holds a struct read from a
 
 Fixed setting a struct from a table when the struct has an array, set, or map field: the field was filled from the struct's own table, so `Curve.FloatCurve = { Keys = { ... }, DefaultValue = 7.0 }` wrote no keys and skipped `DefaultValue`. An array of structs that each hold an array field no longer crashes. ([UE4SS #1507](https://github.com/UE4SS-RE/RE-UE4SS/pull/1507))  
 
+Fixed rare Lua stack corruption issue. ([UE4SS 56aeeb2](https://github.com/UE4SS-RE/RE-UE4SS/commit/56aeeb2))
+
+Fixed the following classes not properly inheriting from `LocalObject`, thus missing several functions: `FName`, `FSoftObjectPath`, `FURL`, `FWeakObjectPtr`, `TSoftObjectPtr`, `ThreadId`, `UScriptStruct`, and `FieldClass`: ([UE4SS cb6fe00](https://github.com/UE4SS-RE/RE-UE4SS/commit/cb6fe00))
+
 ### C++ API
 Fixed a crash when C++ mods that use hooks or `register_on_*` events were restarted or uninstalled.
 
-Fixed C++ mods not receiving `on_unreal_init`, `on_program_start` and `on_cpp_mods_loaded` when started or restarted on their own from the Mods tab, and `on_program_start` when all mods were restarted.
+Fixed C++ mods not receiving `on_unreal_init`, `on_program_start` and `on_cpp_mods_loaded` when started or restarted on their own from the Mods tab, and `on_program_start` when all mods were restarted. ([UE4SS 4a69a5f](https://github.com/UE4SS-RE/RE-UE4SS/commit/4a69a5f))
+
+Fixed event registrations not getting cleared when a mod is unloaded, which would cause problems when a mod was hot-reloaded. ([UE4SS f2e563d](https://github.com/UE4SS-RE/RE-UE4SS/commit/f2e563d))
 
 ### BPModLoader
 
@@ -203,8 +231,6 @@ Added custom game configurations for Whiskerwood ([UE4SS #1079](https://github.c
 Added custom game configurations for StarRupture ([UE4SS #1150](https://github.com/UE4SS-RE/RE-UE4SS/pull/1150))
 
 Added custom game configuration for The Talos Principle 2 ([UE4SS #1458](https://github.com/UE4SS-RE/RE-UE4SS/pull/1458))
-
-Added custom game configuration for Phantom Blade Zero ([UE4SS #1484](https://github.com/UE4SS-RE/RE-UE4SS/pull/1484))
 
 The GUI can now be rendered in the game thread if `RenderMode` in UE4SS-settings.ini is set to
 `EngineTick` or `GameViewportClientTick` ([UE4SS #768](https://github.com/UE4SS-RE/RE-UE4SS/pull/768), [UE4SS #794](https://github.com/UE4SS-RE/RE-UE4SS/pull/794)).
