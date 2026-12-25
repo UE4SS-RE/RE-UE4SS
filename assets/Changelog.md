@@ -28,6 +28,8 @@ Added right-click context menu to rows in the LiveView Watches table to remove w
 
 Added a table view for data tables, with options to add, duplicate, rename, edit and remove rows.  
 
+Added "Find references" button and right-click option, which list every object that holds a reference to an object.
+
 ### Lua Debugger
 
 ### UHT Dumper

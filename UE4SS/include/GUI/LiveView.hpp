@@ -231,6 +231,7 @@ namespace RC::GUI
         auto initialize() -> void;
         auto render() -> void;
         auto render_watches() -> void;
+        auto find_references(UObject* object) -> void;
         auto process_watches() -> void;
         auto set_listeners_allowed(bool new_value) -> void
         {

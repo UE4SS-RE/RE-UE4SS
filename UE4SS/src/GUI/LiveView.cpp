@@ -25,6 +25,7 @@
 #include <GUI/LiveView/Filter/NonInstancesOnly.hpp>
 #include <GUI/LiveView/Filter/SearchFilter.hpp>
 #include <GUI/LiveView/Filter/MaxValueSize.hpp>
+#include <GUI/ReferenceFinderWidget.hpp>
 #include <GUI/UFunctionCallerWidget.hpp>
 #include <GUI/Dumpers.hpp>
 #include <FlagsStringifier.hpp>
@@ -86,6 +87,9 @@ namespace RC::GUI
     bool LiveView::s_filters_loaded_from_disk{};
     bool LiveView::s_use_regex_for_search{};
     bool LiveView::s_search_by_address{};
+
+    // Not a member of LiveView because a bigger LiveView moves the members of UE4SSProgram that C++ mods can access.
+    static ReferenceFinderWidget* s_reference_finder_widget{};
 
     static LiveView* s_live_view{};
 
@@ -896,6 +900,7 @@ namespace RC::GUI
                   m_default_search_buffer.data(),
                   m_default_search_buffer.size() + sizeof(char));
 
+        s_reference_finder_widget = new ReferenceFinderWidget{};
         s_live_view = this;
         s_data_table_widget = new DataTableWidget{};
     }
@@ -913,6 +918,7 @@ namespace RC::GUI
             UObjectArray::RemoveUObjectDeleteListener(&FLiveViewDeleteListener::LiveViewDeleteListener);
         }
 
+        delete s_reference_finder_widget;
         delete[] m_search_by_name_buffer;
         delete m_function_caller_widget;
         delete s_data_table_widget;
@@ -2428,6 +2434,11 @@ namespace RC::GUI
                 Dumpers::call_generate_object_as_json(currently_selected_object.object);
             });
         }
+        ImGui::SameLine();
+        if (ImGui::Button(ICON_FA_PROJECT_DIAGRAM " Find references"))
+        {
+            find_references(currently_selected_object.object);
+        }
         if (!currently_selected_object.is_object)
         {
             ImGui::EndDisabled();
@@ -2635,6 +2646,10 @@ namespace RC::GUI
             {
                 Output::send(STR("Copy Full Name: {}\n"), object->GetFullName());
                 ImGui::SetClipboardText(tree_node_name.c_str());
+            }
+            if (ImGui::MenuItem(ICON_FA_PROJECT_DIAGRAM " Find references"))
+            {
+                s_live_view->find_references(object);
             }
             if (object->IsA<UFunction>())
             {
@@ -3526,6 +3541,16 @@ namespace RC::GUI
         {
             m_function_caller_widget->render(selected_item.object);
         }
+
+        if (auto* object = s_reference_finder_widget->render())
+        {
+            select_object(0, object->GetObjectItem(), object, AffectsHistory::Yes);
+        }
+    }
+
+    auto LiveView::find_references(UObject* object) -> void
+    {
+        s_reference_finder_widget->find_references(object);
     }
 
     static auto toggle_all_watches(bool check) -> void

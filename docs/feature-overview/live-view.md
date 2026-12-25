@@ -36,13 +36,35 @@ You can right-click the search bar to show options.
 | Has property type        | Finds objects only if they have a property of a specific type, such as `BoolProperty` or `MulticastInlineDelegateProperty`.                                                                                                                                                          |
 | Function parameter flags | Clicking on this checkbox opens a new popup. Allows you to select any number of flags to filter functions by and whether or not you want it to use your selected flags to check for the return flag                                                                                  |
 
-In the property viewer pane at the bottom, there are three sub-controls:
+In the property viewer pane at the bottom, there are several sub-controls:
 - `<<` which goes backwards through your history.
 - `>>` which goes forwards through your history.
 - `Find functions` which opens a window to search for and call any functions associated with this object and any of its children. You can use this to test calling functions in-game without having to write any code.
+- `Find references` which opens a window that lists every object that holds a reference to this object. See [Find references](#find-references).
 
 ![property view controls](https://github.com/UE4SS-RE/RE-UE4SS/assets/84156063/551f9efd-5a68-4e7b-b11c-5fa72955768f)
 ![find functions](https://github.com/UE4SS-RE/RE-UE4SS/assets/84156063/58ec56ac-d4b9-402b-9f64-9e41c8270bb5)
+
+## Find references
+
+The `Find references` button in the property viewer pane, and the option with the same name when right-clicking an object, search for every object that holds a reference to the object. The search is spread out over many frames so that the game keeps running, and references are added to the list as they are found.
+
+Each reference shows the property that holds it, for example `Inventory.Items[3].Owner`. If other elements of the same array, set or map hold the same reference, only the first is listed, together with how many more there are. Each reference is one of the following kinds:
+
+| Kind      | Explanation                                                                                                   |
+|-----------|---------------------------------------------------------------------------------------------------------------|
+| Strong    | An object or class property, including those in structs, arrays, sets, maps, optionals and data table rows.   |
+| Weak      | A weak object property.                                                                                       |
+| Soft      | A soft object or soft class property, or a soft object path. It is found even if it hasn't been resolved yet. |
+| Lazy      | A lazy object property.                                                                                       |
+| Interface | An interface property.                                                                                        |
+| Delegate  | A delegate that is bound to the object. The name of the bound function is shown after the property.           |
+| Script    | A function or class that uses the object in its bytecode, or as the type of a property if it isn't native.    |
+| Outer     | An object that is inside of the object.                                                                       |
+
+Click a reference to select the object that holds it, or right-click it to copy its details or to find the references to that object instead. Objects that have been destroyed since the search are greyed out.
+
+References that are only held by native code, and not by a property, can't be found.
 
 ## Watches
 
