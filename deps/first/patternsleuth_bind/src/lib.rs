@@ -12,7 +12,7 @@ use patternsleuth::resolvers::{
         gmalloc::GMalloc,
         guobject_array::GUObjectArray,
         static_construct_object::StaticConstructObjectInternal,
-        fuobject_hash_tables::FUObjectHashTablesGet,
+        fuobject_hash_tables::{FUObjectHashTablesGet, FUObjectHashTablesSingleton},
         kismet::GNatives,
         ConsoleManagerSingleton,
         game_loop::UGameEngineTick,
@@ -31,6 +31,7 @@ impl_collector! {
         ftext_fstring: FTextFString,
         engine_version: EngineVersion,
         fuobject_hash_tables_get: FUObjectHashTablesGet,
+        fuobject_hash_tables_singleton: FUObjectHashTablesSingleton,
         gnatives: GNatives,
         console_manager_singleton: ConsoleManagerSingleton,
         gameengine_tick: UGameEngineTick,
@@ -232,12 +233,20 @@ pub fn ps_scan_internal(ctx: &PsCtx, results: &mut PsScanResults) -> Result<(), 
         true
     );
     
-    handle!(
-        fuobject_hash_tables_get,
-        "FUObjectHashTables::Get()",
-        "GUObjectHashTables.lua",
-        true
-    );
+    match (&resolution.fuobject_hash_tables_get, &resolution.fuobject_hash_tables_singleton) {
+        // Some games have no Get function because it was inlined.
+        // UE4SS also accepts the address of the tables themselves.
+        (Err(_), Ok(res)) if ctx.config.fuobject_hash_tables_get => {
+            default!(ctx, "Found FUObjectHashTables: 0x{:x?}", res.0);
+            results.fuobject_hash_tables_get = res.0;
+        }
+        _ => handle!(
+            fuobject_hash_tables_get,
+            "FUObjectHashTables::Get()",
+            "GUObjectHashTables.lua",
+            true
+        ),
+    }
     
     handle!(
         gnatives,
