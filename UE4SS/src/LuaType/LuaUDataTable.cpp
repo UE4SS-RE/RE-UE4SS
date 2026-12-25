@@ -408,7 +408,7 @@ namespace RC::LuaType
             if (row_struct)
             {
                 row_struct_fname = row_struct->GetClassPrivate()->GetNamePrivate();
-                row_size = row_struct->GetSize();
+                row_size = row_struct->GetStructureSize();
             }
         }
     }
