@@ -11,6 +11,7 @@
 #include <DynamicOutput/DynamicOutput.hpp>
 #include <ExceptionHandling.hpp>
 #include <Constructs/Views/EnumerateView.hpp>
+#include <GUI/DataTableWidget.hpp>
 #include <GUI/GUI.hpp>
 #include <GUI/ImGuiUtility.hpp>
 #include <GUI/LiveView.hpp>
@@ -35,6 +36,7 @@
 #include <Unreal/CoreUObject/UObject/UnrealType.hpp>
 #include <Unreal/Property/FEnumProperty.hpp>
 #include <Unreal/CoreUObject/UObject/Class.hpp>
+#include <Unreal/Engine/UDataTable.hpp>
 #include <Unreal/UObject.hpp>
 #include <Unreal/UObjectArray.hpp>
 #include <Unreal/UPackage.hpp>
@@ -86,6 +88,9 @@ namespace RC::GUI
     bool LiveView::s_search_by_address{};
 
     static LiveView* s_live_view{};
+
+    // Not a member of LiveView because a bigger LiveView moves the members of UE4SSProgram that C++ mods can access.
+    static DataTableWidget* s_data_table_widget{};
 
     // Deferred popup state for property value editing
     struct DeferredPropertyEditPopup
@@ -892,6 +897,7 @@ namespace RC::GUI
                   m_default_search_buffer.size() + sizeof(char));
 
         s_live_view = this;
+        s_data_table_widget = new DataTableWidget{};
     }
 
     LiveView::~LiveView()
@@ -909,6 +915,7 @@ namespace RC::GUI
 
         delete[] m_search_by_name_buffer;
         delete m_function_caller_widget;
+        delete s_data_table_widget;
     }
 
     auto LiveView::guobjectarray_iterator(int32_t int_data_1, int32_t int_data_2, const std::function<void(UObject*)>& callable) -> void
@@ -1824,6 +1831,37 @@ namespace RC::GUI
         }
     }
 
+    auto LiveView::render_data_table(UObject* table) -> void
+    {
+        ImGui::Text("Selected: %s", to_string(table->GetName()).c_str());
+        if (!ImGui::BeginTabBar("DataTable"))
+        {
+            return;
+        }
+        if (ImGui::BeginTabItem("Rows"))
+        {
+            // The panel can be scrolled if there isn't enough room for this.
+            const auto height = std::max(ImGui::GetContentRegionAvail().y, scaled(250.0f));
+            UObject* clicked_object{};
+            if (ImGui::BeginChild("DataTableRows", {0.0f, height}))
+            {
+                clicked_object = s_data_table_widget->render_panel(table);
+            }
+            ImGui::EndChild();
+            if (clicked_object)
+            {
+                select_object(0, clicked_object->GetObjectItem(), clicked_object, AffectsHistory::Yes);
+            }
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem("Details"))
+        {
+            render_object_details(table);
+            ImGui::EndTabItem();
+        }
+        ImGui::EndTabBar();
+    }
+
     auto LiveView::render_properties() -> void
     {
         const auto currently_selected_object = get_selected_object();
@@ -2041,6 +2079,18 @@ namespace RC::GUI
             return;
         }
 
+        if (object->IsA<UDataTable>())
+        {
+            render_data_table(object);
+        }
+        else
+        {
+            render_object_details(object);
+        }
+    }
+
+    auto LiveView::render_object_details(UObject* object) -> void
+    {
         auto object_full_name = get_object_full_name(object);
 
         ImGui::Text("Selected: %s", to_string(object->GetName()).c_str());
@@ -3467,6 +3517,10 @@ namespace RC::GUI
         ImGui::PopStyleColor();
 
         render_info_panel();
+        if (auto* object = s_data_table_widget->render_windows())
+        {
+            select_object(0, object->GetObjectItem(), object, AffectsHistory::Yes);
+        }
         const auto& selected_item = get_selected_object_or_property();
         if (selected_item.is_object)
         {

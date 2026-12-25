@@ -71,3 +71,32 @@ Right-clicking any row in the Watches table brings up a context menu with the fo
 - **Remove Watch**: Removes the watch entry, unhooks it if it is a function watch, and updates `watches.meta.json` if it was saved to disk.
 - **Clear History**: Clears the recorded value history for that watch.
 
+## Data tables
+
+When a data table is selected, the pane at the bottom has two tabs. `Rows` shows the table itself, and `Details` shows what the pane shows for other objects, such as the flags and properties.
+
+- Click a row to show all of its values below the table, including the values inside structs, arrays, sets and maps.
+- Double-click a value to edit it in the table. Press `Enter` to apply the new value or `Escape` to cancel. Double-clicking a bool switches it, and double-clicking an enum opens a list of its values.
+- Double-click the name of a row to rename it.
+- Click a column header to sort the rows. Right-click a header to choose which columns to show.
+
+Above the table are these controls:
+- `Add row` adds a row with the default values of the row struct.
+- `Copy as CSV` copies the rows that match the filter, in the format that the Unreal editor can import.
+- The filter only shows the rows with a matching name. Enable `Search values` to search the values as well.
+- `Open in window` shows the table in a window of its own, which stays open when you select another object.
+
+Right-clicking a row brings up a context menu with the following options:
+- **Edit value**: Edits the value that you clicked.
+- **Copy value**: Copies the value that you clicked.
+- **Go to object**: Selects the object that the value refers to. Only available for object properties.
+- **Duplicate row**: Adds a copy of the row with a new name.
+- **Rename row**: Changes the name of the row.
+- **Remove row**: Removes the row from the table.
+- **Copy row name**: Copies the name of the row.
+
+Structs, arrays, sets and maps are written in Unreal's text format, for example `(X=1.0,Y=2.0,Z=3.0)`. If a value isn't valid, the row keeps its old value and the reason is shown above the table.
+
+Only the table in memory is changed, so all changes are lost when the game is closed or loads the table again. A game can also copy values out of a table when it starts, and changing the table afterwards has no effect on those copies.
+
+Be careful with removing rows. The game could crash if it's still using the row.
