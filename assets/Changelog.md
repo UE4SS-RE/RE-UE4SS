@@ -22,6 +22,8 @@ For C++ mods, a std::range_error exception will be thrown.
 
 Added custom game configuration for Phantom Blade Zero ([UE4SS #1484](https://github.com/UE4SS-RE/RE-UE4SS/pull/1484))
 
+Added custom game configuration for Palworld ([UE4SS #????](https://github.com/UE4SS-RE/RE-UE4SS/pull/????))
+
 ### Live View
 
 Added right-click context menu to rows in the LiveView Watches table to remove watches and clear history. ([UE4SS #1469](https://github.com/UE4SS-RE/RE-UE4SS/pull/1469))
