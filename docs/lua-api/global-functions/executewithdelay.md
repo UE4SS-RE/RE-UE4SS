@@ -1,5 +1,7 @@
 # ExecuteWithDelay
 
+> **Deprecated:** This function is deprecated in favor of [`ExecuteInGameThreadWithDelay`](./delayedactions.md#executeingamethreadwithdelay). The new function provides cancellation, pause/resume, and state querying capabilities. See the [migration guide](../../upgrade-guide.md#executeasync-and-loopasync) for details.
+
 The `ExecuteWithDelay` function asynchronously executes the supplied callback after the supplied delay is over.
 
 ## Parameters
