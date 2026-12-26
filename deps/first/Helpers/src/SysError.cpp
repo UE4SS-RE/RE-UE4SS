@@ -4,8 +4,9 @@
 
 #include <algorithm>
 #include <ranges>
-#include <format>
 #include <regex>
+#include <stdexcept>
+#include <string>
 
 #include <String/StringType.hpp>
 
@@ -42,15 +43,9 @@ namespace RC
 
     auto SysError::assign(HRESULT hresult) -> void
     {
-        if (HRESULT_FACILITY(hresult) == FACILITY_WIN32)
-        {
-            assign(static_cast<unsigned long>(hresult));
-        }
-        else
-        {
-           // this error code will most likely be formatted to an unrelated error message, inform the caller
-           m_error_text.assign(std::format(L"Failed to format the error message: HRESULT 0x{:x} is not a WIN32 error code", hresult));
-        }
+        // The system category looks up a complete HRESULT, whichever facility it belongs to.
+        // Build the replacement first, so that a failure leaves this object unchanged.
+        *this = SysError(static_cast<unsigned long>(hresult), std::system_category());
     }
 #endif
 
@@ -63,11 +58,29 @@ namespace RC
     {
         const std::error_category& error_category = *m_error_category;
         const std::error_code ec(error_code, error_category);
+        std::string message = ec.message();
+        std::wstring result;
+        try
+        {
+            result = to_wstring(message);
+        }
+        catch (const std::range_error&)
+        {
+            // The message isn't valid UTF-8 and its encoding is unknown, so keep only the ASCII text.
+            for (char& c : message)
+            {
+                if (static_cast<unsigned char>(c) >= 0x80)
+                {
+                    c = '?';
+                }
+            }
+            result = to_wstring(message);
+        }
         // remove new line(s) and tabs
-        auto result = std::regex_replace(to_wstring(std::system_error(ec).what()), std::wregex(L"(\t|\r?\n)"), L" ");
+        result = std::regex_replace(result, std::wregex(L"(\t|\r?\n)"), L" ");
         // right trim
-        result.erase(std::ranges::find_if(std::ranges::reverse_view(result), [](const CharType c) -> bool {
-            return !std::isspace<CharType>(c, std::locale::classic());
+        result.erase(std::ranges::find_if(std::ranges::reverse_view(result), [](const wchar_t c) -> bool {
+            return !std::isspace<wchar_t>(c, std::locale::classic());
         }).base(), result.end());
 
         return ensure_str(result);
