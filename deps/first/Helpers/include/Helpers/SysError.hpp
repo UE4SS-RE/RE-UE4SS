@@ -4,6 +4,11 @@
 
 #include <String/StringType.hpp>
 
+#ifdef _WIN32
+// Windows.h forward declaration
+typedef long HRESULT;
+#endif
+
 namespace RC
 {
     inline const std::error_category& default_error_category() noexcept
@@ -49,13 +54,13 @@ namespace RC
         auto assign(unsigned long error_code) -> void;
 #ifdef _WIN32
         /**
-         * Constructor for COM HRESULT codes -- only works for FACILITY_WIN32
+         * Constructor for COM HRESULT codes
          * @param hresult : a COM operation result code
          */
         explicit SysError(HRESULT hresult);
 
         /**
-         * Assign an error code and update the object with the corresponding error message
+         * Assign an error code, switch to std::system_category() and update the object with the corresponding error message
          * @param hresult : a COM operation result code
          */
         auto assign(HRESULT hresult) -> void;

@@ -1,9 +1,4 @@
-#ifdef _WIN32
-#define NOMINMAX
-#include <Windows.h> // SysError.hpp needs HRESULT on Windows.
-#endif
-
-// Keep this ahead of the other project headers, so that the build fails if it stops including what it needs.
+// Keep this ahead of every other header, so that the build fails if it stops providing what it needs.
 #include <Helpers/SysError.hpp>
 
 #include <cerrno>
@@ -106,6 +101,32 @@ auto run_sys_error_tests() -> bool
     check("to_string accepts SysError", [&] {
         return RC::to_string(RC::SysError{42, plain}) == "[0x2a] plain message";
     });
+
+#ifdef _WIN32
+    const auto file_not_found = static_cast<HRESULT>(0x80070002); // Win32 error 2 as an HRESULT.
+    const auto unspecified = static_cast<HRESULT>(0x80004005);    // E_FAIL, which isn't a Win32 error.
+    const auto unknown = static_cast<HRESULT>(0x8007fffe);        // Windows has no message for this one.
+
+    // Windows can be set to any language, so compare messages instead of expecting English text.
+    const auto without_code = [](const RC::SysError& error) {
+        const std::string text = RC::to_string(error);
+        return text.substr(text.find("] ") + 2);
+    };
+
+    check("Win32 HRESULT", [&] {
+        const RC::SysError error{file_not_found};
+        return RC::to_string(error).starts_with("[0x80070002] ") && without_code(error) == without_code(RC::SysError{2ul});
+    });
+    check("other HRESULT", [&] {
+        const RC::SysError error{unspecified};
+        return RC::to_string(error).starts_with("[0x80004005] ") && without_code(error) != without_code(RC::SysError{unknown});
+    });
+    check("assigning an HRESULT selects the system category", [&] {
+        RC::SysError error{1, plain};
+        error.assign(file_not_found);
+        return RC::to_string(error) == RC::to_string(RC::SysError{file_not_found}) && error.category() == STR("system");
+    });
+#endif
 
     std::cout << "Helpers SysError: " << checks << " checks, " << failures << " failures\n";
     return failures == 0;

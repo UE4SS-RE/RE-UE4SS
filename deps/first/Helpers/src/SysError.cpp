@@ -4,7 +4,6 @@
 
 #include <algorithm>
 #include <ranges>
-#include <format>
 #include <regex>
 
 #include <String/StringType.hpp>
@@ -42,15 +41,9 @@ namespace RC
 
     auto SysError::assign(HRESULT hresult) -> void
     {
-        if (HRESULT_FACILITY(hresult) == FACILITY_WIN32)
-        {
-            assign(static_cast<unsigned long>(hresult));
-        }
-        else
-        {
-           // this error code will most likely be formatted to an unrelated error message, inform the caller
-           m_error_text.assign(std::format(L"Failed to format the error message: HRESULT 0x{:x} is not a WIN32 error code", hresult));
-        }
+        // The system category looks up a complete HRESULT, whichever facility it belongs to.
+        m_error_category = &std::system_category();
+        assign(static_cast<unsigned long>(hresult));
     }
 #endif
 
