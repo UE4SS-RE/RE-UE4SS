@@ -22,7 +22,7 @@ For C++ mods, a std::range_error exception will be thrown.
 
 Added custom game configuration for Phantom Blade Zero ([UE4SS #1484](https://github.com/UE4SS-RE/RE-UE4SS/pull/1484))
 
-Added custom game configuration for Palworld ([UE4SS #????](https://github.com/UE4SS-RE/RE-UE4SS/pull/????))
+Added custom game configuration for Palworld ([UE4SS #1531](https://github.com/UE4SS-RE/RE-UE4SS/pull/1531))
 
 ### Live View
 
