@@ -1,9 +1,11 @@
 #include <exception>
 #include <filesystem>
 #include <iostream>
+#include <random>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <system_error>
 
 #include <File/File.hpp>
 #include <Helpers/String.hpp>
@@ -38,11 +40,45 @@ namespace
         }
         ++failures;
     }
+
+    // Creates a new, empty directory that belongs to this test run, and removes it afterwards.
+    class TemporaryDirectory
+    {
+      public:
+        TemporaryDirectory()
+        {
+            const auto parent = std::filesystem::temp_directory_path();
+            std::random_device random;
+            do
+            {
+                m_path = parent / ("xplat_dependency_" + std::to_string(random()));
+            } while (!std::filesystem::create_directory(m_path)); // Returns false if the directory already existed.
+        }
+
+        ~TemporaryDirectory()
+        {
+            // Only removes an empty directory, so it can't delete anything that the test didn't create.
+            std::error_code error;
+            std::filesystem::remove(m_path, error);
+        }
+
+        TemporaryDirectory(const TemporaryDirectory&) = delete;
+        auto operator=(const TemporaryDirectory&) -> TemporaryDirectory& = delete;
+
+        auto path() const -> const std::filesystem::path&
+        {
+            return m_path;
+        }
+
+      private:
+        std::filesystem::path m_path;
+    };
 } // namespace
 
 auto run_file_error_tests() -> bool
 {
-    const std::filesystem::path missing_file{"xplat_dependency_missing_file"};
+    const TemporaryDirectory directory;
+    const auto missing_file = directory.path() / "missing_file";
     // 2 means that a file was not found on both Windows and Linux.
     const std::string not_found = RC::to_string(RC::SysError{2});
 
