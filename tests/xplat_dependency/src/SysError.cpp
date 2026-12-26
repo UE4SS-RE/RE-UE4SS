@@ -63,6 +63,7 @@ auto run_sys_error_tests() -> bool
     const FixedCategory plain{"plain message"};
     const FixedCategory other_whitespace{"line one\r\nline\ttwo \r\n"};
     const FixedCategory unicode{"caf\xc3\xa9 \xf0\x9f\x98\x80"};
+    const FixedCategory invalid_utf8{"caf\xc3\xa9 refus\xe9."}; // Valid UTF-8, then a Latin-1 byte.
     const FixedCategory empty{""};
 
     check("int error code", [&] {
@@ -82,8 +83,14 @@ auto run_sys_error_tests() -> bool
     check("Unicode message", [&] {
         return RC::SysError{1, unicode}.c_str() == RC::StringType{STR("[0x1] caf\u00e9 \U0001f600")};
     });
+    check("invalid UTF-8 message", [&] {
+        return RC::SysError{42, invalid_utf8}.c_str() == RC::StringType{STR("[0x2a] caf?? refus?.")};
+    });
     check("empty message", [&] {
         return RC::SysError{1, empty}.c_str() == RC::StringType{STR("[0x1] ")};
+    });
+    check("message for error code zero", [&] {
+        return RC::SysError{0, plain}.c_str() == RC::StringType{STR("[0x0] plain message")};
     });
     check("category name", [&] {
         return RC::SysError{1, plain}.category() == STR("fixed");
