@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.22)
 set(TARGET test_xplat_dependency)
 project(${TARGET})
 
-add_executable(${TARGET} "src/main.cpp" "src/StringConversion.cpp" "src/SysError.cpp" "src/HelpersPlatform.cpp")
+add_executable(${TARGET} "src/main.cpp" "src/StringConversion.cpp" "src/SysError.cpp" "src/HelpersPlatform.cpp" "src/FileErrors.cpp")
 
 target_compile_features(${TARGET} PUBLIC cxx_std_23)
 
