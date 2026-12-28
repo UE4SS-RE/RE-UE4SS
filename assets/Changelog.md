@@ -112,6 +112,8 @@ Fixed rare Lua stack corruption issue. ([UE4SS 56aeeb2](https://github.com/UE4SS
 
 Fixed the following classes not properly inheriting from `LocalObject`, thus missing several functions: `FName`, `FSoftObjectPath`, `FURL`, `FWeakObjectPtr`, `TSoftObjectPtr`, `ThreadId`, `UScriptStruct`, and `FieldClass`: ([UE4SS cb6fe00](https://github.com/UE4SS-RE/RE-UE4SS/commit/cb6fe00))
 
+**BREAKING:** Fixed a shared metatable that could leave `BoolProperty` without methods such as `GetFieldMask` or `ObjectProperty` without `GetPropertyClass`. `type()` now returns `"BoolProperty"` instead of `"ObjectProperty"` for a `BoolProperty`. ([UE4SS #????](https://github.com/UE4SS-RE/RE-UE4SS/pull/????))
+
 ### C++ API
 Fixed a crash when C++ mods that use hooks or `register_on_*` events were restarted or uninstalled.
 
