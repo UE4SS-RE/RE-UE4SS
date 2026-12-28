@@ -12,6 +12,8 @@
 #include <Windows.h>
 #elifdef __linux__
 #include <elf.h>
+#include <sys/mman.h>
+#include <unistd.h>
 #endif
 
 #include <Helpers/Casting.hpp>
@@ -42,13 +44,13 @@ namespace
         ++failures;
     }
 
-#ifdef _WIN32
     // Two pages of memory. The first can be read and written. The second can't be accessed at all.
     class GuardedPages
     {
       public:
         GuardedPages()
         {
+#ifdef _WIN32
             SYSTEM_INFO system_info{};
             GetSystemInfo(&system_info);
             m_page_size = system_info.dwPageSize;
@@ -59,11 +61,29 @@ namespace
             {
                 throw std::runtime_error{"could not set up the guarded pages"};
             }
+#else
+            m_page_size = static_cast<std::size_t>(sysconf(_SC_PAGESIZE));
+
+            void* memory = mmap(nullptr, m_page_size * 2, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+            if (memory == MAP_FAILED)
+            {
+                throw std::runtime_error{"could not allocate the guarded pages"};
+            }
+            m_memory = static_cast<std::uint8_t*>(memory);
+            if (mprotect(inaccessible(), m_page_size, PROT_NONE) != 0)
+            {
+                throw std::runtime_error{"could not protect the guarded pages"};
+            }
+#endif
         }
 
         ~GuardedPages()
         {
+#ifdef _WIN32
             VirtualFree(m_memory, 0, MEM_RELEASE);
+#else
+            munmap(m_memory, m_page_size * 2);
+#endif
         }
 
         GuardedPages(const GuardedPages&) = delete;
@@ -80,9 +100,13 @@ namespace
         std::size_t m_page_size{};
     };
 
-    auto current_process() -> HANDLE
+    auto current_process() -> RC::Helper::Casting::ProcessHandle
     {
+#ifdef _WIN32
         return GetCurrentProcess();
+#else
+        return getpid();
+#endif
     }
 
     // Larger than a pointer. A failed read is built from 0, which sets 'read_failed'.
@@ -143,7 +167,6 @@ namespace
         check_checked_read<LargeValue>("legitimate zeroes", page_end - 16, 0, {0, 0});
         check_checked_read<LargeValue>("16 bytes, only 8 readable", page_end - 8, 0, {0, 1});
     }
-#endif
 } // namespace
 
 auto run_helpers_platform_tests() -> bool
@@ -164,9 +187,7 @@ auto run_helpers_platform_tests() -> bool
     check("ptr_cast_deref", [&] {
         return RC::Helper::Casting::ptr_cast_deref<int>(&value) == 42;
     });
-#ifdef _WIN32
     run_checked_read_tests();
-#endif
 
     check("ScanTargetToString", [] {
         return RC::ScanTargetToString(RC::ScanTarget::MainExe) == "MainExe";

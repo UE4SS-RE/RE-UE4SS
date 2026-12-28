@@ -5,6 +5,10 @@
 #include <cstdint>
 #include <type_traits>
 
+#ifndef _WIN32
+#include <sys/types.h>
+#endif
+
 namespace RC::Helper::Casting
 {
     template <typename To, typename From>
@@ -32,8 +36,14 @@ namespace RC::Helper::Casting
     }
 
     // Identifies the process to read from
+#ifdef _WIN32
     // This is a HANDLE, for example from GetCurrentProcess(). Windows.h isn't included here
     using ProcessHandle = void*;
+#else
+    // This is a process ID, for example from getpid()
+    // Reading from another process needs permission to ptrace it
+    using ProcessHandle = pid_t;
+#endif
 
     namespace Internal
     {
