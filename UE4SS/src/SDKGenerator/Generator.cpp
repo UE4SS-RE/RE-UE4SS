@@ -56,6 +56,7 @@ namespace RC::UEGenerator
         Unreal::UFunction* function{};
         ObjectInfo& owner;
         std::vector<PropertyInfo> params{};
+        std::optional<PropertyInfo> return_value{};
     };
 
     struct GeneratedFile
@@ -317,17 +318,7 @@ namespace RC::UEGenerator
                                            File::StringType& out_current_class_content,
                                            IsDelegateFunction is_delegate_function = IsDelegateFunction::No) -> void
         {
-            std::optional<PropertyInfo> return_property_info = [&]() -> std::optional<PropertyInfo> {
-                for (const auto& property_info : function_info.params)
-                {
-                    if (property_info.property->HasAnyPropertyFlags(Unreal::CPF_ReturnParm))
-                    {
-                        return property_info;
-                    }
-                }
-
-                return {};
-            }();
+            const std::optional<PropertyInfo>& return_property_info = function_info.return_value;
 
             XProperty* return_property = [&]() {
                 return return_property_info.has_value() ? return_property_info.value().property : nullptr;
@@ -441,18 +432,26 @@ namespace RC::UEGenerator
 
             for (XProperty* param : Unreal::TFieldRange<XProperty>(function, EFieldIterationFlags::IncludeDeprecated))
             {
-                if (!param->HasAnyPropertyFlags(Unreal::CPF_Parm) || param->HasAnyPropertyFlags(Unreal::CPF_ReturnParm))
+                if (!param->HasAnyPropertyFlags(Unreal::CPF_Parm))
                 {
                     continue;
                 }
 
-                function_info.params.emplace_back(PropertyInfo{param, generate_class_dependency_from_property(owner, param, current_class_content)});
+                PropertyInfo param_info{param, generate_class_dependency_from_property(owner, param, current_class_content)};
+                if (param->HasAnyPropertyFlags(Unreal::CPF_ReturnParm))
+                {
+                    function_info.return_value = param_info;
+                }
+                else
+                {
+                    function_info.params.emplace_back(param_info);
+                }
             }
 
             return function_info;
         }
 
-        auto generate_class(ObjectInfo object_info, GeneratedFile& generated_file, File::StringType& current_class_content) -> XProperty*
+        auto generate_class(ObjectInfo& object_info, GeneratedFile& generated_file, File::StringType& current_class_content) -> XProperty*
         {
             UStruct* native_class = static_cast<UStruct*>(object_info.object);
             if (specification.should_generate_class(native_class))
@@ -741,13 +740,20 @@ namespace RC::UEGenerator
 
                 for (XProperty* param : Unreal::TFieldRange<XProperty>(function, EFieldIterationFlags::IncludeDeprecated))
                 {
-                    if (!param->HasAnyPropertyFlags(Unreal::CPF_Parm) || param->HasAnyPropertyFlags(Unreal::CPF_ReturnParm))
+                    if (!param->HasAnyPropertyFlags(Unreal::CPF_Parm))
                     {
                         continue;
                     }
 
-                    function_info.params.emplace_back(
-                            PropertyInfo{param, generator->generate_class_dependency_from_property(object_info, param, current_class_content)});
+                    PropertyInfo param_info{param, generator->generate_class_dependency_from_property(object_info, param, current_class_content)};
+                    if (param->HasAnyPropertyFlags(Unreal::CPF_ReturnParm))
+                    {
+                        function_info.return_value = param_info;
+                    }
+                    else
+                    {
+                        function_info.params.emplace_back(param_info);
+                    }
                 }
             }
 
@@ -1125,13 +1131,20 @@ namespace RC::UEGenerator
 
                 for (XProperty* param : Unreal::TFieldRange<XProperty>(function, EFieldIterationFlags::IncludeDeprecated))
                 {
-                    if (!param->HasAnyPropertyFlags(Unreal::CPF_Parm) || param->HasAnyPropertyFlags(Unreal::CPF_ReturnParm))
+                    if (!param->HasAnyPropertyFlags(Unreal::CPF_Parm))
                     {
                         continue;
                     }
 
-                    function_info.params.emplace_back(
-                            PropertyInfo{param, generator->generate_class_dependency_from_property(object_info, param, current_class_content)});
+                    PropertyInfo param_info{param, generator->generate_class_dependency_from_property(object_info, param, current_class_content)};
+                    if (param->HasAnyPropertyFlags(Unreal::CPF_ReturnParm))
+                    {
+                        function_info.return_value = param_info;
+                    }
+                    else
+                    {
+                        function_info.params.emplace_back(param_info);
+                    }
                 }
             }
 
