@@ -431,7 +431,7 @@ namespace RC::Ini
             return;
         }
 
-        while (peek().get_type() != IniTokenType::NewLine)
+        while (peek().get_type() != IniTokenType::NewLine && peek().get_type() != IniTokenType::EndOfFile)
         {
             consume();
         }
