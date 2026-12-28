@@ -229,6 +229,37 @@ namespace
         check_integer_accepted<int>("true as int", true, 1);
         check_integer_accepted<char16_t>("a char as char16_t", 'A', u'A');
     }
+
+    // The buffer holds 1000 characters, including the terminator.
+    auto run_format_length_tests() -> void
+    {
+        const std::string hint = "An error occurred but the message was too long for the buffer.";
+        const std::wstring wide_hint = L"An error occurred but the message was too long for the buffer.";
+
+        for (const std::size_t length : {999, 1000, 1001})
+        {
+            const std::string text(length, 'a');
+            const std::wstring wide_text(length, L'a');
+            const bool fits = length < 1000;
+
+            // The two characters of %c become one, so the output is shorter than the format.
+            const auto format = text.substr(2) + "%c";
+            const auto wide_format = wide_text.substr(2) + L"%c";
+            check("narrow format with length " + std::to_string(length), [&] {
+                return RC::fmt(format.c_str(), 'a') == (fits ? text.substr(1) : hint);
+            });
+            check("wide format with length " + std::to_string(length), [&] {
+                return RC::fmt(wide_format.c_str(), L'a') == (fits ? wide_text.substr(1) : wide_hint);
+            });
+            // Output that doesn't fit is discarded.
+            check("narrow output with length " + std::to_string(length), [&] {
+                return RC::fmt("%s", text.c_str()) == (fits ? text : "");
+            });
+            check("wide output with length " + std::to_string(length), [&] {
+                return RC::fmt(L"%ls", wide_text.c_str()) == (fits ? wide_text : L"");
+            });
+        }
+    }
 } // namespace
 
 auto run_helpers_platform_tests() -> bool
@@ -240,6 +271,7 @@ auto run_helpers_platform_tests() -> bool
         // %ls means a wide string on every platform. The meaning of a plain %s differs.
         return RC::fmt(L"%ls %d", L"value", 42) == L"value 42";
     });
+    run_format_length_tests();
 
     int value = 42;
 
