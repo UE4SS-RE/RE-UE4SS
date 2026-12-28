@@ -3,6 +3,7 @@
 #include <cstring>
 #include <exception>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -18,6 +19,7 @@
 
 #include <Helpers/Casting.hpp>
 #include <Helpers/Format.hpp>
+#include <Helpers/Integer.hpp>
 #include <Helpers/UETargetModules.hpp>
 
 namespace
@@ -167,6 +169,66 @@ namespace
         check_checked_read<LargeValue>("legitimate zeroes", page_end - 16, 0, {0, 0});
         check_checked_read<LargeValue>("16 bytes, only 8 readable", page_end - 8, 0, {0, 1});
     }
+
+    template <typename To, typename From>
+    auto check_integer_accepted(const std::string& name, From from, To expected) -> void
+    {
+        check("Integer::to accepts " + name, [&] {
+            return RC::Helper::Integer::to<To>(from) == expected;
+        });
+    }
+
+    template <typename To, typename From>
+    auto check_integer_rejected(const std::string& name, From from) -> void
+    {
+        check("Integer::to rejects " + name, [&] {
+            try
+            {
+                RC::Helper::Integer::to<To>(from);
+                return false;
+            }
+            catch (const std::runtime_error& error)
+            {
+                return std::string_view{error.what()} ==
+                       "Tried converting integer to another integral type but it was too big or too small for the resulting type";
+            }
+        });
+    }
+
+    auto run_integer_tests() -> void
+    {
+        constexpr auto int64_min = std::numeric_limits<std::int64_t>::min();
+        constexpr auto int64_max = std::numeric_limits<std::int64_t>::max();
+        constexpr auto uint64_max = std::numeric_limits<std::uint64_t>::max();
+
+        check_integer_rejected<std::uint64_t>("-1 as uint64_t", std::int64_t{-1});
+        check_integer_rejected<std::uint64_t>("32-bit -1 as uint64_t", std::int32_t{-1});
+        check_integer_rejected<std::uint64_t>("the lowest int64_t as uint64_t", int64_min);
+        // These are 64-bit types on Linux. On Windows, unsigned long has 32 bits.
+        check_integer_rejected<unsigned long>("-1 as unsigned long", -1L);
+        check_integer_rejected<unsigned long long>("-1 as unsigned long long", -1LL);
+        check_integer_rejected<std::uint32_t>("-1 as uint32_t", std::int32_t{-1});
+        check_integer_rejected<std::uint8_t>("-1 as uint8_t", std::int32_t{-1});
+        check_integer_rejected<std::uint8_t>("256 as uint8_t", std::int32_t{256});
+        check_integer_rejected<std::int8_t>("128 as int8_t", std::int32_t{128});
+        check_integer_rejected<std::int8_t>("-129 as int8_t", std::int32_t{-129});
+        check_integer_rejected<std::int8_t>("unsigned 128 as int8_t", std::uint32_t{128});
+        check_integer_rejected<std::int64_t>("the highest uint64_t as int64_t", uint64_max);
+        check_integer_rejected<bool>("2 as bool", 2);
+        check_integer_rejected<char16_t>("-1 as char16_t", -1);
+
+        check_integer_accepted<std::uint64_t>("zero as uint64_t", std::int64_t{0}, 0);
+        check_integer_accepted<std::uint64_t>("the highest int64_t as uint64_t", int64_max, 0x7fffffffffffffff);
+        check_integer_accepted<std::uint64_t>("the highest uint64_t", uint64_max, 0xffffffffffffffff);
+        check_integer_accepted<unsigned long>("42 as unsigned long", 42L, 42);
+        check_integer_accepted<std::int64_t>("the lowest int64_t", int64_min, int64_min);
+        check_integer_accepted<std::int64_t>("the highest int64_t from uint64_t", std::uint64_t{0x7fffffffffffffff}, int64_max);
+        check_integer_accepted<std::uint8_t>("255 as uint8_t", std::int32_t{255}, 255);
+        check_integer_accepted<std::int8_t>("-128 as int8_t", std::int64_t{-128}, -128);
+        check_integer_accepted<bool>("1 as bool", 1, true);
+        check_integer_accepted<int>("true as int", true, 1);
+        check_integer_accepted<char16_t>("a char as char16_t", 'A', u'A');
+    }
 } // namespace
 
 auto run_helpers_platform_tests() -> bool
@@ -188,6 +250,7 @@ auto run_helpers_platform_tests() -> bool
         return RC::Helper::Casting::ptr_cast_deref<int>(&value) == 42;
     });
     run_checked_read_tests();
+    run_integer_tests();
 
     check("ScanTargetToString", [] {
         return RC::ScanTargetToString(RC::ScanTarget::MainExe) == "MainExe";

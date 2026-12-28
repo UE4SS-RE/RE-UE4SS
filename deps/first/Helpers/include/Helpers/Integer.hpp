@@ -15,7 +15,9 @@ namespace RC::Helper::Integer
         if constexpr (std::numeric_limits<IntFrom>::is_signed)
         {
             auto as_signed = static_cast<int64_t>(from);
-            if (as_signed < std::numeric_limits<IntTo>::min() || as_signed > std::numeric_limits<IntTo>::max())
+            // Reject negative values first, because comparing them with a 64-bit unsigned limit would turn them into large positive values
+            const bool is_negative_for_unsigned = as_signed < 0 && !std::numeric_limits<IntTo>::is_signed;
+            if (is_negative_for_unsigned || as_signed < std::numeric_limits<IntTo>::min() || as_signed > std::numeric_limits<IntTo>::max())
             {
                 throw std::runtime_error{error_message};
             }
