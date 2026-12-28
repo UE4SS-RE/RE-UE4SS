@@ -2,9 +2,28 @@
 
 #include <array>
 #include <cstdint>
+#include <cstring>
 
 namespace RC::Helper::ASM
 {
+    namespace Internal
+    {
+        // Instruction bytes and the pointers they refer to can be unaligned, so they must be copied
+        template <typename T>
+        inline auto read_unaligned(const uint8_t* address) -> T
+        {
+            T value;
+            std::memcpy(&value, address, sizeof(value));
+            return value;
+        }
+
+        // The ModR/M byte follows the opcode. RIP-relative operands have a mod field of 0 and an r/m field of 5
+        inline auto is_rip_relative(uint8_t mod_rm) -> bool
+        {
+            return (mod_rm & 0xC7) == 0x05;
+        }
+    } // namespace Internal
+
     enum Instruction : int32_t
     {
         INSTR_LEA,
@@ -58,15 +77,32 @@ namespace RC::Helper::ASM
         {
             return opi;
         }
-        if (instr > asm_instructions.size())
+        // Negative values become large positive ones
+        if (static_cast<size_t>(instr) >= asm_instructions.size())
         {
             return opi;
         }
 
         for (int i : asm_instructions[static_cast<size_t>(instr)])
         {
+            // Unused entries are zero
+            if (i == 0)
+            {
+                break;
+            }
             if (*instr_ptr == i || (*instr_ptr == rex_prefix && *(instr_ptr + 1) == i))
             {
+                if (i == 0xFF)
+                {
+                    // Several instructions share this opcode. The reg field of the ModR/M byte is 2 for a call and 4 for a jump
+                    const uint8_t mod_rm = *(instr_ptr + (*instr_ptr == rex_prefix ? 2 : 1));
+                    const int expected_reg = instr == INSTR_DIRECT_ADDR_CALL ? 2 : 4;
+                    if (((mod_rm >> 3) & 7) != expected_reg)
+                    {
+                        return opi;
+                    }
+                }
+
                 opi.is_verified = true;
                 if (*instr_ptr == rex_prefix)
                 {
@@ -91,7 +127,7 @@ namespace RC::Helper::ASM
             }
 
             uint8_t* next_instr = instr_ptr + instr_size;
-            int32_t offset = *static_cast<int32_t*>(static_cast<void*>(instr_ptr + 0x1));
+            int32_t offset = Internal::read_unaligned<int32_t>(instr_ptr + 0x1);
             return next_instr + offset;
         }
 
@@ -103,9 +139,14 @@ namespace RC::Helper::ASM
                 ++instr_ptr;
             }
 
+            if (!Internal::is_rip_relative(*(instr_ptr + 0x1)))
+            {
+                return nullptr;
+            }
+
             uint8_t* next_instr = instr_ptr + instr_size;
-            int32_t offset = *static_cast<int32_t*>(static_cast<void*>(instr_ptr + 0x2));
-            return *static_cast<uint8_t**>(static_cast<void*>(next_instr + offset));
+            int32_t offset = Internal::read_unaligned<int32_t>(instr_ptr + 0x2);
+            return Internal::read_unaligned<uint8_t*>(next_instr + offset);
         }
         else
         {
@@ -123,7 +164,14 @@ namespace RC::Helper::ASM
                 ++instr_ptr;
             }
 
-            int32_t offset = *static_cast<int32_t*>(static_cast<void*>(instr_ptr + 0x1));
+            if (*instr_ptr == 0xEB)
+            {
+                // Short jump, with an 8-bit offset
+                constexpr int8_t short_instr_size = 0x2;
+                return instr_ptr + Internal::read_unaligned<int8_t>(instr_ptr + 0x1) + short_instr_size;
+            }
+
+            int32_t offset = Internal::read_unaligned<int32_t>(instr_ptr + 0x1);
             return instr_ptr + offset + instr_size;
         }
 
@@ -138,8 +186,13 @@ namespace RC::Helper::ASM
                 ++instr_ptr;
             }
 
-            int32_t offset = *static_cast<int32_t*>(static_cast<void*>(instr_ptr + 0x2));
-            return *static_cast<uint8_t**>(static_cast<void*>(instr_ptr + offset + instr_size));
+            if (!Internal::is_rip_relative(*(instr_ptr + 0x1)))
+            {
+                return nullptr;
+            }
+
+            int32_t offset = Internal::read_unaligned<int32_t>(instr_ptr + 0x2);
+            return Internal::read_unaligned<uint8_t*>(instr_ptr + offset + instr_size);
         }
         else
         {
@@ -158,8 +211,13 @@ namespace RC::Helper::ASM
                 ++instr_ptr;
             }
 
+            if (!Internal::is_rip_relative(*(instr_ptr + 0x1)))
+            {
+                return nullptr;
+            }
+
             uint8_t* next_instr = instr_ptr + instr_size;
-            int32_t offset = *static_cast<int32_t*>(static_cast<void*>(instr_ptr + 0x2));
+            int32_t offset = Internal::read_unaligned<int32_t>(instr_ptr + 0x2);
 
             return static_cast<LoadedType>(static_cast<void*>(next_instr + offset));
         }
@@ -181,8 +239,13 @@ namespace RC::Helper::ASM
                 ++instr_ptr;
             }
 
+            if (!Internal::is_rip_relative(*(instr_ptr + 0x1)))
+            {
+                return nullptr;
+            }
+
             uint8_t* next_instr = instr_ptr + instr_size;
-            int32_t offset = *static_cast<int32_t*>(static_cast<void*>(instr_ptr + 0x2));
+            int32_t offset = Internal::read_unaligned<int32_t>(instr_ptr + 0x2);
 
             return static_cast<LoadedType>(static_cast<void*>(next_instr + offset));
         }
