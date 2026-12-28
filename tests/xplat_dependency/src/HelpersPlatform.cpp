@@ -1,10 +1,16 @@
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <exception>
 #include <iostream>
+#include <stdexcept>
+#include <string>
 #include <string_view>
 
-#ifdef __linux__
+#ifdef _WIN32
+#define NOMINMAX
+#include <Windows.h>
+#elifdef __linux__
 #include <elf.h>
 #endif
 
@@ -35,6 +41,109 @@ namespace
         }
         ++failures;
     }
+
+#ifdef _WIN32
+    // Two pages of memory. The first can be read and written. The second can't be accessed at all.
+    class GuardedPages
+    {
+      public:
+        GuardedPages()
+        {
+            SYSTEM_INFO system_info{};
+            GetSystemInfo(&system_info);
+            m_page_size = system_info.dwPageSize;
+
+            DWORD old_protection{};
+            m_memory = static_cast<std::uint8_t*>(VirtualAlloc(nullptr, m_page_size * 2, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
+            if (!m_memory || !VirtualProtect(inaccessible(), m_page_size, PAGE_NOACCESS, &old_protection))
+            {
+                throw std::runtime_error{"could not set up the guarded pages"};
+            }
+        }
+
+        ~GuardedPages()
+        {
+            VirtualFree(m_memory, 0, MEM_RELEASE);
+        }
+
+        GuardedPages(const GuardedPages&) = delete;
+        auto operator=(const GuardedPages&) -> GuardedPages& = delete;
+
+        // The end of the readable page, and the start of the inaccessible one.
+        auto inaccessible() const -> std::uint8_t*
+        {
+            return m_memory + m_page_size;
+        }
+
+      private:
+        std::uint8_t* m_memory{};
+        std::size_t m_page_size{};
+    };
+
+    auto current_process() -> HANDLE
+    {
+        return GetCurrentProcess();
+    }
+
+    // Larger than a pointer. A failed read is built from 0, which sets 'read_failed'.
+    // That makes a failed read different from a successful read of zeroes.
+    struct LargeValue
+    {
+        std::int64_t value;
+        std::int64_t read_failed;
+
+        LargeValue(int) : value(0), read_failed(1)
+        {
+        }
+        LargeValue(std::int64_t in_value, std::int64_t in_read_failed) : value(in_value), read_failed(in_read_failed)
+        {
+        }
+        auto operator==(const LargeValue&) const -> bool = default;
+    };
+
+    // Runs the same read through both checked templates.
+    template <typename To>
+    auto check_checked_read(const std::string& name, const std::uint8_t* address, std::int32_t offset, To expected) -> void
+    {
+        check("ptr_cast_deref_safe: " + name, [&] {
+            return RC::Helper::Casting::ptr_cast_deref_safe<To>(address, offset, current_process()) == expected;
+        });
+        check("offset_deref_safe: " + name, [&] {
+            return RC::Helper::Casting::offset_deref_safe<To>(address, offset, current_process()) == expected;
+        });
+    }
+
+    auto run_checked_read_tests() -> void
+    {
+        const GuardedPages pages{};
+        auto* const page_end = pages.inaccessible();
+
+        const std::int32_t integers[]{11, 22, 0x12345678};
+        std::memcpy(page_end - sizeof(integers), integers, sizeof(integers));
+        check_checked_read<std::int32_t>("4 bytes at the end of a page", page_end - 4, 0, 0x12345678);
+        check_checked_read<std::int32_t>("positive offset", page_end - 12, 4, 22);
+        check_checked_read<std::int32_t>("negative offset", page_end - 4, -8, 11);
+        check_checked_read<std::int32_t>("inaccessible memory", page_end, 0, 0);
+        check_checked_read<std::int64_t>("8 bytes, only 4 readable", page_end - 4, 0, 0);
+
+        const std::int64_t large_integer = 0x1122334455667788;
+        std::memcpy(page_end - sizeof(large_integer), &large_integer, sizeof(large_integer));
+        check_checked_read<std::int64_t>("8 bytes at the end of a page", page_end - 8, 0, large_integer);
+
+        check("check_readable: readable memory", [&] {
+            auto handle = current_process();
+            return RC::Helper::Casting::check_readable(&handle, page_end - 8);
+        });
+        check("check_readable: inaccessible memory", [&] {
+            auto handle = current_process();
+            return !RC::Helper::Casting::check_readable(&handle, page_end);
+        });
+
+        std::memset(page_end - sizeof(LargeValue), 0, sizeof(LargeValue));
+        check_checked_read<LargeValue>("legitimate zeroes", page_end - 16, 0, {0, 0});
+        check_checked_read<LargeValue>("16 bytes, only 8 readable", page_end - 8, 0, {0, 1});
+    }
+#endif
 } // namespace
 
 auto run_helpers_platform_tests() -> bool
@@ -55,6 +164,9 @@ auto run_helpers_platform_tests() -> bool
     check("ptr_cast_deref", [&] {
         return RC::Helper::Casting::ptr_cast_deref<int>(&value) == 42;
     });
+#ifdef _WIN32
+    run_checked_read_tests();
+#endif
 
     check("ScanTargetToString", [] {
         return RC::ScanTargetToString(RC::ScanTarget::MainExe) == "MainExe";
