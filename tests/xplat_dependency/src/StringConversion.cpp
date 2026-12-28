@@ -134,6 +134,30 @@ auto run_string_conversion_tests() -> bool
         return RC::to_wstring(u"a\0bz"sv.substr(0, 3)) == L"a\0b"sv;
     });
 
+    check("lowercase narrow", [] {
+        return RC::to_lower_case("AbC 1"s) == "abc 1"sv && RC::to_lower_case("AbC 1"sv) == "abc 1"sv;
+    });
+    check("lowercase wide", [] {
+        return RC::to_lower_case(L"AbC 1"s) == L"abc 1"sv && RC::to_lower_case(L"AbC 1"sv) == L"abc 1"sv;
+    });
+    check("lowercase UTF-16 string", [] {
+        return RC::to_lower_case(u"AbC 1"s) == u"abc 1"sv;
+    });
+    check("lowercase UTF-16 view", [] {
+        return RC::to_lower_case(u"AbC 1"sv) == u"abc 1"sv;
+    });
+    check("lowercase empty UTF-16", [] {
+        return RC::to_lower_case(u""s).empty() && RC::to_lower_case(u""sv).empty();
+    });
+    // The locale decides whether capital E-acute and Shcha change, so expect the same result as for a wide string.
+    check("lowercase non-ASCII UTF-16", [] {
+        return RC::to_lower_case(u"A\u00c9\u0429\u65e5"s) == RC::to_u16string(RC::to_lower_case(L"A\u00c9\u0429\u65e5"s));
+    });
+    // Grinning face, then Deseret capital long I. The second has a lowercase form, but only as a whole surrogate pair.
+    check("lowercase keeps surrogate pairs", [] {
+        return RC::to_lower_case(u"A\U0001f600\U00010400Z"s) == u"a\U0001f600\U00010400z"sv;
+    });
+
     expect_range_error("bad continuation", [] {
         RC::to_u16string("a\xc2!"sv);
     });

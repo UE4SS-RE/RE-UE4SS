@@ -459,7 +459,16 @@ namespace RC
         out.reserve(input.size());
         for (const auto& c : input)
         {
-            out.push_back(std::tolower(c, locale));
+            if constexpr (std::is_same_v<CharT, char16_t>)
+            {
+                // Locales are only required to support char and wchar_t
+                // Surrogates have no lowercase form, so characters outside the BMP are left as they are
+                out.push_back(static_cast<char16_t>(std::tolower(static_cast<wchar_t>(c), locale)));
+            }
+            else
+            {
+                out.push_back(std::tolower(c, locale));
+            }
         }
         return out;
     }
