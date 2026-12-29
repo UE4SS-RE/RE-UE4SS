@@ -10,6 +10,7 @@
 #include <cwctype>
 #include <locale>
 #include <shared_mutex>
+#include <stdexcept>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -446,10 +447,27 @@ namespace RC
         return ensure_str_as<char>(std::forward<T>(arg));
     }
 
+    // Returns the locale that decides which characters 'to_lower_case' changes
+    auto inline get_lower_case_locale() -> std::locale
+    {
+#ifdef __linux__
+        // The default locale only changes A-Z on Linux, but on Windows it also changes letters like capital E-acute
+        try
+        {
+            return std::locale("C.UTF-8");
+        }
+        catch (const std::runtime_error&)
+        {
+            // Some systems don't have this locale
+        }
+#endif
+        return std::locale();
+    }
+
     template<typename CharT>
     auto inline to_lower_case(std::basic_string_view<CharT> input) -> std::basic_string<CharT>
     {
-        static auto locale = std::locale();
+        static auto locale = get_lower_case_locale();
         std::basic_string<CharT> out;
         out.reserve(input.size());
         for (const auto& c : input)
