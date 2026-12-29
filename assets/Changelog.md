@@ -96,6 +96,8 @@ Fixed FMemory::QuantizeSize in engine versions <=4.10 ([UEPseudo d4c0e0b](https:
 ### UHT Dumper
 
 ### Lua API
+Fixed stack buffer overflow when calling a UFunction with more than 10 non-const Out parameters from Lua, such as `BreakHitResult` (16 Out parameters).
+
 Fixed `RegisterHook` running the callbacks of Blueprint functions whose names only differ by the number at the end, such as `InpActEvt_Dash_K2Node_InputActionEvent_56` and `InpActEvt_Dash_K2Node_InputActionEvent_57`, for each other. ([UE4SS 56f9052](https://github.com/UE4SS-RE/RE-UE4SS/commit/56f9052))
 
 Fixed `DataTable:AddRow` and copying a `UScriptStruct` failing on UE 5.7+ with "Virtual UScriptStruct::ICppStructOps::Copy is unavailable". ([UE4SS #1501](https://github.com/UE4SS-RE/RE-UE4SS/issues/1501))  
