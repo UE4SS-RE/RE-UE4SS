@@ -27,7 +27,7 @@ If you're processing strings that are likely to be malformed, wrap your helper f
 #### BoolProperty Type Name Change
 
 **What Changed:**  
-In Lua, `type()` now returns `"BoolProperty"` instead of `"ObjectProperty"` for a `BoolProperty`. Both kinds of property used the same name, so they shared a metatable, and one of them could be missing its own methods. ([UE4SS #????](https://github.com/UE4SS-RE/RE-UE4SS/pull/????))
+In Lua, `type()` now returns `"BoolProperty"` instead of `"ObjectProperty"` for a `BoolProperty`. Both kinds of property used the same name, so they shared a metatable, and one of them could be missing its own methods. ([UE4SS #1535](https://github.com/UE4SS-RE/RE-UE4SS/pull/1535))
 
 **Before (v4.0.0):**
 
