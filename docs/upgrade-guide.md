@@ -24,6 +24,33 @@ N/A
 
 If you're processing strings that are likely to be malformed, wrap your helper function calls in a try/catch block.
 
+#### BoolProperty Type Name Change
+
+**What Changed:**  
+In Lua, `type()` now returns `"BoolProperty"` instead of `"ObjectProperty"` for a `BoolProperty`. Both kinds of property used the same name, so they shared a metatable, and one of them could be missing its own methods. ([UE4SS #1535](https://github.com/UE4SS-RE/RE-UE4SS/pull/1535))
+
+**Before (v4.0.0):**
+
+```lua
+if Property:type() == "ObjectProperty" then
+    -- Property is an ObjectProperty or a BoolProperty.
+end
+```
+
+**After:**
+
+```lua
+if Property:type() == "ObjectProperty" then
+    -- Property is an ObjectProperty.
+elseif Property:type() == "BoolProperty" then
+    -- Property is a BoolProperty.
+end
+```
+
+**Migration Steps:**
+
+If your mod compares `type()` with `"ObjectProperty"` to find a `BoolProperty`, compare it with `"BoolProperty"` instead. `Property:IsA(PropertyTypes.BoolProperty)` works in both versions.
+
 ## Reporting Migration Issues
 
 If you encounter problems while upgrading, please:
