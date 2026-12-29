@@ -232,6 +232,16 @@ namespace RC
         return String::detail::transcode<char, wchar_t>(input);
     }
 
+    auto inline to_string(const std::u16string& input) -> std::string
+    {
+        return String::detail::transcode<char, char16_t>(input);
+    }
+
+    auto inline to_string(const char16_t* pInput) -> std::string
+    {
+        return String::detail::transcode<char, char16_t>(pInput);
+    }
+
     auto inline to_string(std::u16string_view input) -> std::string
     {
         return String::detail::transcode<char, char16_t>(input);

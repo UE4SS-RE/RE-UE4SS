@@ -19,6 +19,8 @@
 #include <utility>
 #include <vector>
 
+#include <Helpers/String.hpp>
+#include <Helpers/SysError.hpp>
 #include <fmt/core.h>
 
 namespace RC::File
@@ -26,13 +28,6 @@ namespace RC::File
     // Native cache bytes rely on the supported little-endian LP64 target.
     static_assert(sizeof(int) == 4 && sizeof(long) == 8 && sizeof(long long) == 8);
     static_assert(std::endian::native == std::endian::little);
-
-    // Accept a saved errno so cleanup can continue through multiple system
-    // calls without losing the error reported by an earlier failure.
-    static auto errno_string(int error_code = errno) -> std::string
-    {
-        return std::error_code{error_code, std::generic_category()}.message();
-    }
 
     // Reads exactly byte_count bytes. Returns false if EOF is reached early.
     // Actual I/O failures are reported separately from truncated data.
@@ -56,7 +51,7 @@ namespace RC::File
                     continue;
                 }
 
-                THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::read_cache_exact] Read failed: {}", errno_string()))
+                THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::read_cache_exact] Read failed: {}", to_string(SysError(errno))))
             }
 
             total_read += static_cast<std::size_t>(result);
@@ -188,7 +183,7 @@ namespace RC::File
     {
         if (::unlink(file_path_and_name.c_str()) != 0)
         {
-            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::delete_file] Was unable to delete file, error: {}", errno_string()))
+            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::delete_file] Was unable to delete file, error: {}", to_string(SysError(errno))))
         }
     }
 
@@ -266,14 +261,14 @@ namespace RC::File
                 return false;
             }
 
-            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::load_serialization_cache] Open failed: {}", errno_string()))
+            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::load_serialization_cache] Open failed: {}", to_string(SysError(errno))))
         }
         CacheDescriptor fd{raw_fd};
 
         struct stat file_info{};
         if (::fstat(raw_fd, &file_info) != 0)
         {
-            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::load_serialization_cache] fstat failed: {}", errno_string()))
+            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::load_serialization_cache] fstat failed: {}", to_string(SysError(errno))))
         }
 
         if (!S_ISREG(file_info.st_mode))
@@ -316,8 +311,8 @@ namespace RC::File
                 {
                     continue;
                 }
-                THROW_INTERNAL_FILE_ERROR(
-                        fmt::format("[LinuxFile::write_to_file] Tried writing to file but was unable to complete operation. error: {}", errno_string()))
+                THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::write_to_file] Tried writing to file but was unable to complete operation. error: {}",
+                                                      to_string(SysError(errno))))
             }
             // A zero-byte write makes no progress. Without this check,
             // the loop would retry indefinitely.
@@ -342,7 +337,7 @@ namespace RC::File
         struct stat file_info{};
         if (::fstat(m_file_descriptor, &file_info) != 0)
         {
-            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::serialize_identifying_properties] fstat failed: {}", errno_string()))
+            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::serialize_identifying_properties] fstat failed: {}", to_string(SysError(errno))))
         }
         const IdentifyingProperties properties{static_cast<std::uint64_t>(file_info.st_dev),
                                                static_cast<std::uint64_t>(file_info.st_ino),
@@ -360,7 +355,7 @@ namespace RC::File
         reset_serialization_state();
         if (::ftruncate(output.get_underlying_type().get_file(), 0) != 0)
         {
-            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::serialize_identifying_properties] ftruncate failed: {}", errno_string()))
+            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::serialize_identifying_properties] ftruncate failed: {}", to_string(SysError(errno))))
         }
 
         write_to_file(output.get_underlying_type(), &properties, sizeof(properties));
@@ -386,7 +381,7 @@ namespace RC::File
         struct stat live_info{};
         if (::fstat(m_file_descriptor, &live_info) != 0)
         {
-            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::is_deserialized_and_live_equal] fstat failed: {}", errno_string()))
+            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::is_deserialized_and_live_equal] fstat failed: {}", to_string(SysError(errno))))
         }
 
         const auto& cached = *m_cached_properties;
@@ -405,7 +400,7 @@ namespace RC::File
         }
         if (::unlink(m_serialization_file_path_and_name.c_str()) != 0 && errno != ENOENT)
         {
-            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::invalidate_serialization] Unable to delete cache: {}", errno_string()))
+            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::invalidate_serialization] Unable to delete cache: {}", to_string(SysError(errno))))
         }
     }
 
@@ -559,12 +554,12 @@ namespace RC::File
         // cleanup operations before reporting an error to the caller.
         if (unmap_error)
         {
-            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::close_file] Was unable to unmap file, error: {}", errno_string(unmap_error)))
+            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::close_file] Was unable to unmap file, error: {}", to_string(SysError(unmap_error))))
         }
 
         if (close_error)
         {
-            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::close_file] Was unable to close file, {}", errno_string(close_error)))
+            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::close_file] Was unable to close file, {}", to_string(SysError(close_error))))
         }
     }
 
@@ -631,13 +626,13 @@ namespace RC::File
         struct stat file_info{};
         if (::fstat(m_file_descriptor, &file_info) != 0)
         {
-            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::is_same_as] Tried retrieving file information by fd. {}", errno_string()))
+            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::is_same_as] Tried retrieving file information by fd. {}", to_string(SysError(errno))))
         }
 
         struct stat other_file_info{};
         if (::fstat(other_file.get_file(), &other_file_info) != 0)
         {
-            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::is_same_as] Tried retrieving file information by fd. {}", errno_string()))
+            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::is_same_as] Tried retrieving file information by fd. {}", to_string(SysError(errno))))
         }
 
         return file_info.st_dev == other_file_info.st_dev && file_info.st_ino == other_file_info.st_ino;
@@ -723,7 +718,7 @@ namespace RC::File
         struct stat file_info{};
         if (::fstat(m_file_descriptor, &file_info) != 0)
         {
-            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::memory_map] fstat failed. {}", errno_string()))
+            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::memory_map] fstat failed. {}", to_string(SysError(errno))))
         }
         if (file_info.st_size == 0)
         {
@@ -733,7 +728,7 @@ namespace RC::File
         void* mapped = ::mmap(nullptr, static_cast<size_t>(file_info.st_size), prot, MAP_SHARED, m_file_descriptor, 0);
         if (mapped == MAP_FAILED)
         {
-            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::memory_map] mmap failed. {}", errno_string()))
+            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::memory_map] mmap failed. {}", to_string(SysError(errno))))
         }
 
         m_memory_map = static_cast<uint8_t*>(mapped);
@@ -813,7 +808,7 @@ namespace RC::File
             THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::open_file] Tried opening file for {} but encountered an error. Path & File: {} | error: {}\n",
                                                   open_type,
                                                   file_name_and_path.string(),
-                                                  errno_string(open_error)))
+                                                  to_string(SysError(open_error))))
         }
 
         struct stat file_info{};
@@ -822,7 +817,7 @@ namespace RC::File
             const int stat_error = errno;
             ::close(file.get_file());
             file.set_file(-1);
-            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::open_file] fstat failed: {}", errno_string(stat_error)))
+            THROW_INTERNAL_FILE_ERROR(fmt::format("[LinuxFile::open_file] fstat failed: {}", to_string(SysError(stat_error))))
         }
 
         // Linux allows opening directories as files (you can open them with a
