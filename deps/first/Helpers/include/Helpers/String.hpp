@@ -10,6 +10,7 @@
 #include <cwctype>
 #include <locale>
 #include <shared_mutex>
+#include <stdexcept>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -58,7 +59,8 @@ namespace RC
     template <typename CharT>
     auto inline explode_by_occurrence(const std::basic_string<CharT>& in_str, const char delimiter, const int32_t occurrence) -> std::basic_string<CharT>
     {
-        size_t found_occurrence{};
+        // Adding 1 to npos gives 0, so the first search starts at the beginning
+        size_t found_occurrence = std::basic_string<CharT>::npos;
         for (int64_t i = 0; i < std::count(in_str.begin(), in_str.end(), delimiter); i++)
         {
             found_occurrence = in_str.find(delimiter, found_occurrence + 1);
@@ -77,24 +79,17 @@ namespace RC
     {
         std::vector<std::basic_string<CharT>> result;
 
-        size_t counter{};
+        // Each delimiter ends a token, so a trailing delimiter isn't followed by an empty token
         size_t start_offset{};
-
-        for (const CharT* current_char = in_str.c_str(); *current_char; ++current_char)
+        while (start_offset < in_str.length())
         {
-            if (*current_char == delimiter || counter == in_str.length() - 1)
+            size_t end_offset = in_str.find(delimiter, start_offset);
+            if (end_offset == std::basic_string<CharT>::npos)
             {
-                std::basic_string<CharT> sub_str = in_str.substr(start_offset, counter - start_offset + (counter == in_str.length() - 1 ? 1 : 0));
-                if (start_offset > 0)
-                {
-                    sub_str.erase(0, 1);
-                }
-                result.emplace_back(sub_str);
-
-                start_offset = counter;
+                end_offset = in_str.length();
             }
-
-            ++counter;
+            result.emplace_back(in_str.substr(start_offset, end_offset - start_offset));
+            start_offset = end_offset + 1;
         }
 
         return result;
@@ -103,7 +98,8 @@ namespace RC
     template <typename CharT>
     auto inline explode_by_occurrence(const std::basic_string<CharT>& in_str, const CharT delimiter, const int32_t occurrence) -> std::basic_string<CharT>
     {
-        size_t found_occurrence{};
+        // Adding 1 to npos gives 0, so the first search starts at the beginning
+        size_t found_occurrence = std::basic_string<CharT>::npos;
         for (int64_t i = 0; i < std::count(in_str.begin(), in_str.end(), delimiter); i++)
         {
             found_occurrence = in_str.find(delimiter, found_occurrence + 1);
@@ -451,15 +447,41 @@ namespace RC
         return ensure_str_as<char>(std::forward<T>(arg));
     }
 
+    // Returns the locale that decides which characters 'to_lower_case' changes
+    auto inline get_lower_case_locale() -> std::locale
+    {
+#ifdef __linux__
+        // The default locale only changes A-Z on Linux, but on Windows it also changes letters like capital E-acute
+        try
+        {
+            return std::locale("C.UTF-8");
+        }
+        catch (const std::runtime_error&)
+        {
+            // Some systems don't have this locale
+        }
+#endif
+        return std::locale();
+    }
+
     template<typename CharT>
     auto inline to_lower_case(std::basic_string_view<CharT> input) -> std::basic_string<CharT>
     {
-        static auto locale = std::locale();
+        static auto locale = get_lower_case_locale();
         std::basic_string<CharT> out;
         out.reserve(input.size());
         for (const auto& c : input)
         {
-            out.push_back(std::tolower(c, locale));
+            if constexpr (std::is_same_v<CharT, char16_t>)
+            {
+                // Locales are only required to support char and wchar_t
+                // Surrogates have no lowercase form, so characters outside the BMP are left as they are
+                out.push_back(static_cast<char16_t>(std::tolower(static_cast<wchar_t>(c), locale)));
+            }
+            else
+            {
+                out.push_back(std::tolower(c, locale));
+            }
         }
         return out;
     }

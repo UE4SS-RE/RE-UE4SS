@@ -1,10 +1,12 @@
 #include <algorithm>
+#include <cstdint>
 #include <exception>
 #include <iostream>
 #include <mutex>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <Helpers/String.hpp>
 
@@ -133,6 +135,88 @@ auto run_string_conversion_tests() -> bool
     check("bounded UTF-16 view", [] {
         return RC::to_wstring(u"a\0bz"sv.substr(0, 3)) == L"a\0b"sv;
     });
+
+    check("lowercase narrow", [] {
+        return RC::to_lower_case("AbC 1"s) == "abc 1"sv && RC::to_lower_case("AbC 1"sv) == "abc 1"sv;
+    });
+    check("lowercase wide", [] {
+        return RC::to_lower_case(L"AbC 1"s) == L"abc 1"sv && RC::to_lower_case(L"AbC 1"sv) == L"abc 1"sv;
+    });
+    check("lowercase UTF-16 string", [] {
+        return RC::to_lower_case(u"AbC 1"s) == u"abc 1"sv;
+    });
+    check("lowercase UTF-16 view", [] {
+        return RC::to_lower_case(u"AbC 1"sv) == u"abc 1"sv;
+    });
+    check("lowercase empty UTF-16", [] {
+        return RC::to_lower_case(u""s).empty() && RC::to_lower_case(u""sv).empty();
+    });
+    // The locale decides whether capital E-acute and Shcha change, so expect the same result as for a wide string.
+    check("lowercase non-ASCII UTF-16", [] {
+        return RC::to_lower_case(u"A\u00c9\u0429\u65e5"s) == RC::to_u16string(RC::to_lower_case(L"A\u00c9\u0429\u65e5"s));
+    });
+    // Grinning face, then Deseret capital long I. The second has a lowercase form, but only as a whole surrogate pair.
+    check("lowercase keeps surrogate pairs", [] {
+        return RC::to_lower_case(u"A\U0001f600\U00010400Z"s) == u"a\U0001f600\U00010400z"sv;
+    });
+
+    // A delimiter ends a token, so a trailing one doesn't start another, empty token.
+    using Tokens = std::vector<std::u16string>;
+    check("split", [] {
+        return RC::explode_by_occurrence(u"a,bc,d"s, ',') == Tokens{u"a", u"bc", u"d"};
+    });
+    check("split narrow", [] {
+        return RC::explode_by_occurrence(",a,"s, ',') == std::vector<std::string>{"", "a"};
+    });
+    check("split without a delimiter", [] {
+        return RC::explode_by_occurrence(u"abc"s, ',') == Tokens{u"abc"};
+    });
+    check("split empty string", [] {
+        return RC::explode_by_occurrence(u""s, ',').empty();
+    });
+    check("split leading delimiter", [] {
+        return RC::explode_by_occurrence(u",a"s, ',') == Tokens{u"", u"a"};
+    });
+    check("split trailing delimiter", [] {
+        return RC::explode_by_occurrence(u"a,b,"s, ',') == Tokens{u"a", u"b"};
+    });
+    check("split repeated delimiters", [] {
+        return RC::explode_by_occurrence(u"a,,b"s, ',') == Tokens{u"a", u"", u"b"};
+    });
+    check("split repeated leading delimiters", [] {
+        return RC::explode_by_occurrence(u",,a"s, ',') == Tokens{u"", u"", u"a"};
+    });
+    check("split repeated trailing delimiters", [] {
+        return RC::explode_by_occurrence(u"a,,"s, ',') == Tokens{u"a", u""};
+    });
+    check("split only a delimiter", [] {
+        return RC::explode_by_occurrence(u","s, ',') == Tokens{u""};
+    });
+    check("split embedded null", [] {
+        return RC::explode_by_occurrence(u"a\0b,c"s, ',') == Tokens{u"a\0b"s, u"c"};
+    });
+
+    // The delimiter's type selects one of two overloads.
+    const auto check_numbered = [](const std::string& name, const std::u16string& input, std::int32_t occurrence, std::u16string_view expected) {
+        check("numbered split, char delimiter: " + name, [&] {
+            return RC::explode_by_occurrence(input, ',', occurrence) == expected;
+        });
+        check("numbered split, matching delimiter: " + name, [&] {
+            return RC::explode_by_occurrence(input, u',', occurrence) == expected;
+        });
+    };
+    check_numbered("first", u"a,b,c", 1, u"a");
+    check_numbered("second", u"a,b,c", 2, u"a,b");
+    check_numbered("missing", u"a,b,c", 3, u"");
+    check_numbered("zero", u"a,b,c", 0, u"");
+    check_numbered("no delimiter", u"abc", 1, u"");
+    check_numbered("empty string", u"", 1, u"");
+    check_numbered("only a delimiter", u",", 1, u"");
+    check_numbered("leading delimiter, first", u",a,b", 1, u"");
+    check_numbered("leading delimiter, second", u",a,b", 2, u",a");
+    check_numbered("trailing delimiter", u"a,b,", 2, u"a,b");
+    check_numbered("repeated delimiters", u"a,,b", 2, u"a,");
+    check_numbered("embedded null", u"a\0b,c"s, 1, u"a\0b"sv);
 
     expect_range_error("bad continuation", [] {
         RC::to_u16string("a\xc2!"sv);

@@ -18,7 +18,7 @@ namespace RC
         size_t msg_len = strlen(fmt);
 
         // Attempt to give a hint if the buffer is too small
-        if (msg_len > out_string_length)
+        if (msg_len >= out_string_length)
         {
             fmt = "An error occurred but the message was too long for the buffer.";
             msg_len = strlen(fmt);
@@ -48,7 +48,7 @@ namespace RC
         size_t msg_len = wcslen(fmt);
 
         // Attempt to give a hint if the buffer is too small
-        if (msg_len > out_string_length)
+        if (msg_len >= out_string_length)
         {
             fmt = L"An error occurred but the message was too long for the buffer.";
             msg_len = wcslen(fmt);
