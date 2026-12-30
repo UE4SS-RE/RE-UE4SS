@@ -91,6 +91,8 @@ Fixed a few memory leaks ([UEPseudo #193](https://github.com/Re-UE4SS/UEPseudo/p
 
 Fixed FMemory::QuantizeSize in engine versions <=4.10 ([UEPseudo d4c0e0b](https://github.com/Re-UE4SS/UEPseudo/commit/d4c0e0b))
 
+Fixed return types missing from the CXX headers and Lua types.
+
 ### Live View
 
 ### UHT Dumper
