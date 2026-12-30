@@ -9,7 +9,11 @@
 #include <Unreal/FOutputDevice.hpp>
 #include <Unreal/UnrealInitializer.hpp>
 
+#ifdef _WIN32
 #include <Windows.h>
+#else
+#include <unistd.h>
+#endif
 
 namespace RC::LuaLibrary
 {
@@ -112,7 +116,7 @@ namespace RC::LuaLibrary
 
         if (output_device)
         {
-            output_device->Log(FromCharTypePtr<TCHAR>(outdevice_string.c_str()));
+            output_device->Log(FromCharTypePtr<Unreal::TCHAR>(outdevice_string.c_str()));
         }
 
         return 0;
@@ -138,7 +142,12 @@ namespace RC::LuaLibrary
         }
 
         int32_t* int32_ptr = reinterpret_cast<int32_t*>(lua.get_integer());
-        int32_t int32_val = Helper::Casting::offset_deref_safe<int32_t>(int32_ptr, 0, GetCurrentProcess());
+#ifdef _WIN32
+        auto process = GetCurrentProcess();
+#else
+        auto process = getpid();
+#endif
+        int32_t int32_val = Helper::Casting::offset_deref_safe<int32_t>(int32_ptr, 0, process);
 
         if (int32_val == 0)
         {
@@ -176,7 +185,7 @@ namespace RC::LuaLibrary
         }
         else
         {
-            printf_s("Internal Error: %s\n", e.data());
+            printf("Internal Error: %s\n", e.data());
         }
     }
 

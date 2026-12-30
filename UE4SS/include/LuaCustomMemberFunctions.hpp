@@ -329,9 +329,9 @@ namespace RC::UnrealRuntimeTypes
                 return;
             }
 
-            printf_s("ScriptArray: %p\n", GetScriptArray());
-            printf_s("Data: %p\n", GetScriptArray()->GetData());
-            printf_s("*Data: %p\n", *(void**)GetScriptArray()->GetData());
+            printf("ScriptArray: %p\n", GetScriptArray());
+            printf("Data: %p\n", GetScriptArray()->GetData());
+            printf("*Data: %p\n", *(void**)GetScriptArray()->GetData());
             for (int i = 0; i < GetScriptArray()->Num(); ++i)
             {
                 const auto Element = std::bit_cast<void*>(std::bit_cast<char*>(GetScriptArray()->GetData()) + ElementMinAlignment * i);
@@ -352,9 +352,9 @@ namespace RC::UnrealRuntimeTypes
             {
                 return nullptr;
             }
-            printf_s("ScriptArray: %p\n", GetScriptArray());
-            printf_s("Data: %p\n", GetScriptArray()->GetData());
-            printf_s("*Data: %p\n", *(void**)GetScriptArray()->GetData());
+            printf("ScriptArray: %p\n", GetScriptArray());
+            printf("Data: %p\n", GetScriptArray()->GetData());
+            printf("*Data: %p\n", *(void**)GetScriptArray()->GetData());
 
             if (!GetScriptArray()->IsValidIndex(index))
             {
@@ -362,7 +362,7 @@ namespace RC::UnrealRuntimeTypes
             }
 
             auto Element = std::bit_cast<void*>(std::bit_cast<char*>(GetScriptArray()->GetData()) + ElementMinAlignment * index);
-            printf_s("[%i] Element: %p\n", index, Element);
+            printf("[%i] Element: %p\n", index, Element);
             return Element;
         }
     };
