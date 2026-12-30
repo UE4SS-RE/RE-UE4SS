@@ -2,6 +2,7 @@
 
 #include <format>
 #include <functional>
+#include <memory>
 #include <optional>
 
 #include <LuaMadeSimple/Common.hpp>
@@ -272,7 +273,7 @@ namespace RC::LuaMadeSimple
                 {
                     lua_pushboolean(get_lua_instance().get_lua_state(), value);
                 }
-                else if constexpr (std::is_same_v<ValueType, int> || std::is_same_v<ValueType, long long>)
+                else if constexpr (std::is_same_v<ValueType, int> || std::is_same_v<ValueType, long long> || std::is_same_v<ValueType, int64_t>)
                 {
                     lua_pushinteger(get_lua_instance().get_lua_state(), value);
                 }

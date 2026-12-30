@@ -1118,35 +1118,35 @@ namespace RC::LuaMadeSimple
     // it's been modified slightly
     auto dump_stack(lua_State* lua_state, const char* message) -> void
     {
-        printf_s("\n\nLUA Stack dump -> START------------------------------\n%s\n", message);
+        printf("\n\nLUA Stack dump -> START------------------------------\n%s\n", message);
         int top = lua_gettop(lua_state);
         for (int i = 1; i <= top; i++)
         {
-            printf_s("%d\t%s\t", i, luaL_typename(lua_state, i));
+            printf("%d\t%s\t", i, luaL_typename(lua_state, i));
             switch (lua_type(lua_state, i))
             {
             case LUA_TNUMBER:
-                printf_s("%g", lua_tonumber(lua_state, i));
+                printf("%g", lua_tonumber(lua_state, i));
                 break;
             case LUA_TSTRING:
-                printf_s("%s", lua_tostring(lua_state, i));
+                printf("%s", lua_tostring(lua_state, i));
                 break;
             case LUA_TBOOLEAN:
-                printf_s("%s", (lua_toboolean(lua_state, i) ? "true" : "false"));
+                printf("%s", (lua_toboolean(lua_state, i) ? "true" : "false"));
                 break;
             case LUA_TNIL:
-                printf_s("nil");
+                printf("nil");
                 break;
             case LUA_TFUNCTION:
-                printf_s("function");
+                printf("function");
                 break;
             default:
-                printf_s("%p", lua_topointer(lua_state, i));
+                printf("%p", lua_topointer(lua_state, i));
                 break;
             }
-            printf_s("\n");
+            printf("\n");
         }
-        printf_s("\nLUA Stack dump -> END----------------------------\n\n");
+        printf("\nLUA Stack dump -> END----------------------------\n\n");
     }
 
     // https://stackoverflow.com/questions/59091462/from-c-how-can-i-print-the-contents-of-the-lua-stack/59097940#59097940
