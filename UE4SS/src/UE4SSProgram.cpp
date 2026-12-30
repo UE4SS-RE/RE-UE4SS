@@ -2223,6 +2223,11 @@ namespace RC
         return ensure_str(m_module_file_path);
     }
 
+    auto UE4SSProgram::get_game_executable_path() -> File::StringType
+    {
+        return ensure_str(m_game_path_and_exe_name);
+    }
+
     auto UE4SSProgram::get_game_executable_directory() -> File::StringType
     {
         return ensure_str(m_game_executable_directory);
