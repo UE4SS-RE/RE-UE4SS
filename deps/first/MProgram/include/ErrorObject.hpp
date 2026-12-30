@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdio>
+#include <cstring>
 
 namespace RC
 {
@@ -49,7 +50,8 @@ namespace RC
             // The default message will be used which can't be too small since it's calculated at compile-time
             if (msg_len < sizeof(m_message))
             {
-                strncpy_s(m_message, message, msg_len);
+                std::memcpy(m_message, message, msg_len);
+                m_message[msg_len] = '\0';
             }
         }
 
@@ -69,7 +71,7 @@ namespace RC
             // The default message will be used which can't be too small since it's calculated at compile-time
             if (msg_len < sizeof(m_message))
             {
-                sprintf_s(m_message, sizeof(m_message), fmt, args...);
+                snprintf(m_message, sizeof(m_message), fmt, args...);
             }
         }
 
