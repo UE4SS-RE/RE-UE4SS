@@ -1611,7 +1611,7 @@ namespace RC::GUI
         if (ImGui::IsItemHovered())
         {
             ImGui::BeginTooltip();
-            ImGui::Text("%S", property->GetFullName().c_str());
+            ImGui::Text("%s", to_string(property->GetFullName()).c_str());
             ImGui::Separator();
             ImGui::Text("Offset: 0x%X", property->GetOffset_Internal());
             ImGui::Text("Size: 0x%X", property->GetSize());
@@ -1700,7 +1700,7 @@ namespace RC::GUI
             ++index;
 
             ImGui::TableNextColumn();
-            ImGui::Text("%S", enum_name.c_str());
+            ImGui::Text("%s", to_string(enum_name).c_str());
             if (ImGui::BeginPopupContextItem(to_string(fmt::format(STR("context-menu-{}"), enum_name)).c_str()))
             {
                 if (ImGui::MenuItem("Copy name"))
@@ -1716,7 +1716,7 @@ namespace RC::GUI
             }
 
             ImGui::TableNextColumn();
-            ImGui::Text("%S", enum_friendly_name.c_str());
+            ImGui::Text("%s", to_string(enum_friendly_name).c_str());
 
             ImGui::TableNextColumn();
             ImGui::Text("%lld", name.Value);
@@ -2108,7 +2108,7 @@ namespace RC::GUI
             ImGui::EndPopup();
         }
         ImGui::Text("ClassPrivate: %s", to_string(object->GetClassPrivate()->GetName()).c_str());
-        ImGui::Text("Path: %S", object->GetPathName().c_str());
+        ImGui::Text("Path: %s", to_string(object->GetPathName()).c_str());
         render_flags<ObjectFlagsStringifier>(object, "ObjectFlags");
         if (auto as_class = Cast<UClass>(object); as_class)
         {
@@ -2159,7 +2159,7 @@ namespace RC::GUI
                     auto supers_super = *supers_super_it;
                     super_size -= supers_super->GetPropertiesSize();
                 }
-                ImGui::Text("%S: 0x%X (0x%X)", super->GetName().c_str(), super_size, super->GetPropertiesSize());
+                ImGui::Text("%s: 0x%X (0x%X)", to_string(super->GetName()).c_str(), super_size, super->GetPropertiesSize());
             }
 
             ImGui::Unindent();
@@ -2189,7 +2189,7 @@ namespace RC::GUI
         bool tried_to_open_nullptr_property{};
         auto property_full_name = property->GetFullName();
 
-        ImGui::Text("Selected: %S", property->GetName().c_str());
+        ImGui::Text("Selected: %s", to_string(property->GetName()).c_str());
         ImGui::Text("Address: %016llX", std::bit_cast<uintptr_t>(property));
         if (ImGui::BeginPopupContextItem(to_string(property_full_name).c_str()))
         {
@@ -2199,8 +2199,8 @@ namespace RC::GUI
             }
             ImGui::EndPopup();
         }
-        ImGui::Text("Class: %S", property->GetClass().GetName().c_str());
-        ImGui::Text("Path: %S", property->GetPathName().c_str());
+        ImGui::Text("Class: %s", to_string(property->GetClass().GetName()).c_str());
+        ImGui::Text("Path: %s", to_string(property->GetPathName()).c_str());
 
         ImGui::Separator();
 
@@ -2264,7 +2264,7 @@ namespace RC::GUI
         ImGui::Unindent();
         ImGui::Text("RepIndex: %i (0x%X)", property->GetRepIndex(), property->GetRepIndex());
         ImGui::Text("OffsetInternal: %i (0x%X)", property->GetOffset_Internal(), property->GetOffset_Internal());
-        ImGui::Text("RepNotifyFunc: %S", property->GetRepNotifyFunc().ToString().c_str());
+        ImGui::Text("RepNotifyFunc: %s", to_string(property->GetRepNotifyFunc().ToString()).c_str());
         if (ImGui::IsItemHovered())
         {
             ImGui::BeginTooltip();
@@ -2273,7 +2273,7 @@ namespace RC::GUI
         }
 
         auto render_property_pointer = [](std::string_view pointer_name, FProperty* property) {
-            ImGui::Text("%s: %p %S", pointer_name.data(), property, property ? property->GetFullName().c_str() : STR("None"));
+            ImGui::Text("%s: %p %s", pointer_name.data(), property, property ? to_string(property->GetFullName()).c_str() : "None");
             return property;
         };
         int go_to_property_menu_count{};
@@ -3630,7 +3630,7 @@ namespace RC::GUI
                     ImGui::PopStyleVar();
 
                     ImGui::TableNextColumn();
-                    ImGui::Text("%S.%S", watch.object_name.c_str(), watch.property_name.c_str());
+                    ImGui::Text("%s.%s", to_string(watch.object_name).c_str(), to_string(watch.property_name).c_str());
 
                     // Per-row right-click context menu
                     if (ImGui::BeginPopupContextItem(
