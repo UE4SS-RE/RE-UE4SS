@@ -3,16 +3,27 @@
 #include <array>
 #include <functional>
 #include <mutex>
+#include <unordered_map>
 #include <vector>
 
 #include <SigScanner/Common.hpp>
 #include <Helpers/UETargetModules.hpp>
+#include <String/StringType.hpp>
 
 #define HI_NIBBLE(b) (((b) >> 4) & 0x0F)
 #define LO_NIBBLE(b) ((b) & 0x0F)
 
 namespace RC
 {
+#ifdef __linux__
+    // The parts of the Windows struct that the scanner uses.
+    struct SYSTEM_INFO
+    {
+        void* lpMinimumApplicationAddress{};
+        void* lpMaximumApplicationAddress{};
+    };
+#endif
+
     // Static storage to be used across all sig scanner types
     // At the moment the only scanner type that exists is SinglePassScanner
     // In the future there might be a multi-threaded version of SinglePassScanner
@@ -171,6 +182,6 @@ namespace RC
         using SignatureContainerMap = std::unordered_map<ScanTarget, std::vector<SignatureContainer>>;
         RC_SPSS_API auto static start_scan(SignatureContainerMap& signature_containers) -> void;
 
-        RC_SPSS_API auto static string_scan(std::wstring_view string_to_scan_for, ScanTarget = ScanTarget::MainExe) -> void*;
+        RC_SPSS_API auto static string_scan(StringViewType string_to_scan_for, ScanTarget = ScanTarget::MainExe) -> void*;
     };
 } // namespace RC
