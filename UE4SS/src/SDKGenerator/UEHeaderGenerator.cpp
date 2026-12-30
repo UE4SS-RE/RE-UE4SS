@@ -1,9 +1,3 @@
-#define NOMINMAX
-#include <Windows.h>
-#ifdef TEXT
-#undef TEXT
-#endif
-
 #include <algorithm>
 #include <format>
 #include <set>
@@ -122,7 +116,7 @@ namespace RC::UEGenerator
 
     auto string_to_uppercase(StringType s) -> StringType
     {
-        std::transform(s.begin(), s.end(), s.begin(), [](wchar_t c) {
+        std::transform(s.begin(), s.end(), s.begin(), [](CharType c) {
             return towupper(c);
         });
         return s;
@@ -814,7 +808,7 @@ namespace RC::UEGenerator
         m_class_subobjects.clear();
 
         // Sort the attachments alphabetically by the property name
-        std::vector<std::pair<FProperty*, std::tuple<std::wstring, std::wstring, bool>>> sorted_attachments(implementation_file.attachments.begin(),
+        std::vector<std::pair<FProperty*, std::tuple<StringType, StringType, bool>>> sorted_attachments(implementation_file.attachments.begin(),
                                                                                                             implementation_file.attachments.end());
         std::sort(sorted_attachments.begin(), sorted_attachments.end(), [](const auto& a, const auto& b) {
             return a.first->GetName() < b.first->GetName();
@@ -4185,16 +4179,16 @@ namespace RC::UEGenerator
 
     auto UEHeaderGenerator::determine_primary_game_module_name() -> StringType
     {
-        HMODULE primary_executable_module = GetModuleHandleW(NULL);
-        CharType module_name_buffer[1024]{'\0'};
-        GetModuleFileNameW(primary_executable_module, FromCharTypePtr<wchar_t>(module_name_buffer), ARRAYSIZE(module_name_buffer));
-
         // Retrieve the filename from the full path, strip down the extension
-        FFilePath root_executable_path((StringType(module_name_buffer)));
+        FFilePath root_executable_path(UE4SSProgram::get_program().get_game_executable_path());
         StringType filename = ensure_str(root_executable_path.filename().replace_extension());
 
         // Remove the shipping file postfix
+#ifdef _WIN32
         StringType shipping_postfix = STR("-Win64-Shipping");
+#else
+        StringType shipping_postfix = STR("-Linux-Shipping");
+#endif
         if (filename.ends_with(shipping_postfix))
         {
             filename.erase(filename.length() - shipping_postfix.length());
