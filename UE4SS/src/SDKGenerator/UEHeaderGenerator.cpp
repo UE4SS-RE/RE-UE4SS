@@ -683,16 +683,6 @@ namespace RC::UEGenerator
 
     auto UEHeaderGenerator::generate_delegate_type_declaration(UFunction* signature_function, UClass* delegate_class, GeneratedSourceFile& header_data) -> void
     {
-        StringType owning_class;
-        if (delegate_class == nullptr)
-        {
-            owning_class = STR("UObject*");
-        }
-        else
-        {
-            owning_class = delegate_class->GetNamePrivate().ToString();
-        }
-
         auto function_flags = signature_function->GetFunctionFlags();
         if ((function_flags & Unreal::FUNC_Delegate) == 0)
         {
@@ -740,6 +730,27 @@ namespace RC::UEGenerator
             return_value_declaration.append(STR(", "));
         }
 
+        // Sparse delegate macros also need the class and the name of the property that uses the delegate
+        StringType sparse_delegate_property;
+        if (is_sparse)
+        {
+            if (const auto it = m_sparse_delegate_properties.find(signature_function); it != m_sparse_delegate_properties.end())
+            {
+                UClass* owning_class = Cast<UClass>(it->second->GetOutermostOwner());
+                if (owning_class != delegate_class)
+                {
+                    header_data.add_dependency_object(owning_class, DependencyLevel::PreDeclaration);
+                }
+                sparse_delegate_property = fmt::format(STR(", {}, {}"), get_native_class_name(owning_class), it->second->GetName());
+            }
+            else
+            {
+                // Some engine delegates belong to members that aren't properties
+                Output::send<LogLevel::Warning>(STR("No property uses the sparse delegate {}. Using EnterPropertyName\n"), delegate_type_name);
+                sparse_delegate_property = STR(", UObject, EnterPropertyName");
+            }
+        }
+
         StringType delegate_declaration_string = fmt::format(STR("{}DECLARE_DYNAMIC{}{}_DELEGATE{}{}{}({}{}{}{});"),
                                                              delegate_macro_string,
                                                              is_multicast ? STR("_MULTICAST") : STR(""),
@@ -749,8 +760,7 @@ namespace RC::UEGenerator
                                                              declared_const ? STR("_Const") : STR(""),
                                                              return_value_declaration,
                                                              delegate_type_name,
-                                                             // TODO: Actually get delegate property name.
-                                                             is_sparse ? fmt::format(STR("{}, {}"), owning_class, STR("EnterPropertyName")) : STR(""),
+                                                             sparse_delegate_property,
                                                              delegate_parameter_list);
 
         header_data.append_line(delegate_declaration_string);
@@ -3848,6 +3858,14 @@ namespace RC::UEGenerator
                 if ((casted_object->GetClassFlags() & CLASS_Native) != 0)
                 {
                     native_classes_to_dump.push_back(casted_object);
+
+                    for (FProperty* property : TFieldRange<FProperty>(casted_object, EFieldIterationFlags::IncludeDeprecated))
+                    {
+                        if (property->IsA<FMulticastSparseDelegateProperty>())
+                        {
+                            m_sparse_delegate_properties.emplace(static_cast<FMulticastSparseDelegateProperty*>(property)->GetSignatureFunction(), property);
+                        }
+                    }
                 }
             }
             else if (UScriptStruct* casted_struct = Cast<UScriptStruct>(typed_object))

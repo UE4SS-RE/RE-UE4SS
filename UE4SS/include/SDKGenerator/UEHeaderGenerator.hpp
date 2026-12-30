@@ -227,6 +227,9 @@ namespace RC::UEGenerator
         std::vector<GeneratedSourceFile> m_header_files;
         std::unordered_set<UStruct*> m_structs_that_need_get_type_hash;
 
+        // The property that uses each sparse delegate signature function
+        std::unordered_map<UFunction*, FProperty*> m_sparse_delegate_properties;
+
         // Storage to ensure that we don't have duplicate file names
         static std::map<File::StringType, UniqueName> m_used_file_names;
         static std::map<UObject*, int32_t> m_dependency_object_to_unique_id;
