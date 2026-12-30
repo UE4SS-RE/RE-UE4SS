@@ -96,6 +96,7 @@ Fixed return types missing from the CXX headers and Lua types.
 ### Live View
 
 ### UHT Dumper
+Fixed sparse delegates being written with a wrong class name and `EnterPropertyName` instead of the name of the property.
 
 ### Lua API
 Fixed `RegisterHook` running the callbacks of Blueprint functions whose names only differ by the number at the end, such as `InpActEvt_Dash_K2Node_InputActionEvent_56` and `InpActEvt_Dash_K2Node_InputActionEvent_57`, for each other. ([UE4SS 56f9052](https://github.com/UE4SS-RE/RE-UE4SS/commit/56f9052))
