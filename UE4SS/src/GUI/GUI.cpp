@@ -6,12 +6,14 @@
 #include <DynamicOutput/DynamicOutput.hpp>
 #include <ExceptionHandling.hpp>
 #include <GUI/Mods.hpp>
-#include <GUI/DX11.hpp>
 #include <GUI/Dumpers.hpp>
-#include <GUI/GLFW3_OpenGL3.hpp>
 #include <GUI/LuaDebugger.hpp>
 #include <GUI/Profilers.hpp>
+#ifdef _WIN32
+#include <GUI/DX11.hpp>
+#include <GUI/GLFW3_OpenGL3.hpp>
 #include <GUI/Windows.hpp>
+#endif
 
 #include <UE4SSProgram.hpp>
 #include <Unreal/UnrealInitializer.hpp>
@@ -355,7 +357,7 @@ namespace RC::GUI
                 }
                 else
                 {
-                    printf_s("Internal Error: %s\n", e.what());
+                    printf("Internal Error: %s\n", e.what());
                 }
 
                 // You're not allowed to throw exceptions directly inside a frame!
@@ -436,12 +438,12 @@ namespace RC::GUI
         if (std::string((const char*)entry) == "Backend_Window")
         {
             int x, y;
-            if (sscanf_s(line, "Pos=%i,%i", &x, &y) == 2)
+            if (sscanf(line, "Pos=%i,%i", &x, &y) == 2)
             {
                 settings.pos_x = x;
                 settings.pos_y = y;
             }
-            else if (sscanf_s(line, "Size=%i,%i", &x, &y) == 2)
+            else if (sscanf(line, "Size=%i,%i", &x, &y) == 2)
             {
                 settings.size_x = x;
                 settings.size_y = y;
@@ -586,6 +588,8 @@ namespace RC::GUI
 
     auto DebuggingGUI::set_gfx_backend(GfxBackend backend) -> void
     {
+        // The window backends are only available on Windows.
+#ifdef _WIN32
         switch (backend)
         {
         case GfxBackend::DX11:
@@ -602,6 +606,7 @@ namespace RC::GUI
         m_os_backend->set_gfx_backend(m_gfx_backend.get());
         m_gfx_backend->on_os_backend_set();
         m_os_backend->on_gfx_backend_set();
+#endif
     }
 
     auto DebuggingGUI::add_tab(std::shared_ptr<GUITab> tab) -> void

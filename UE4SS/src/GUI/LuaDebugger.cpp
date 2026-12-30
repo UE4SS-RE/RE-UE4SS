@@ -38,6 +38,17 @@
 
 namespace RC::GUI
 {
+    static auto to_local_time(std::time_t time) -> std::tm
+    {
+        std::tm result{};
+#ifdef _WIN32
+        localtime_s(&result, &time);
+#else
+        localtime_r(&time, &result);
+#endif
+        return result;
+    }
+
     LuaDebugger* LuaDebugger::s_instance = nullptr;
 
     static auto format_stack_value_safe(lua_State* L, int index, size_t max_length) -> std::string;
@@ -2730,8 +2741,7 @@ namespace RC::GUI
 
             // Format timestamp
             auto time = std::chrono::system_clock::to_time_t(error.timestamp);
-            std::tm tm_buf;
-            localtime_s(&tm_buf, &time);
+            std::tm tm_buf = to_local_time(time);
             char time_str[32];
             strftime(time_str, sizeof(time_str), "%H:%M:%S", &tm_buf);
 
@@ -2763,8 +2773,7 @@ namespace RC::GUI
                 if (ImGui::MenuItem(ICON_FA_COPY " Copy Full Report"))
                 {
                     auto err_time = std::chrono::system_clock::to_time_t(error.timestamp);
-                    std::tm err_tm_buf;
-                    localtime_s(&err_tm_buf, &err_time);
+                    std::tm err_tm_buf = to_local_time(err_time);
                     char err_time_str[64];
                     strftime(err_time_str, sizeof(err_time_str), "%Y-%m-%d %H:%M:%S", &err_tm_buf);
 
@@ -2818,8 +2827,7 @@ namespace RC::GUI
     {
         // Timestamp and mod
         auto time = std::chrono::system_clock::to_time_t(error.timestamp);
-        std::tm tm_buf;
-        localtime_s(&tm_buf, &time);
+        std::tm tm_buf = to_local_time(time);
         char time_str[64];
         strftime(time_str, sizeof(time_str), "%Y-%m-%d %H:%M:%S", &tm_buf);
 
@@ -3481,7 +3489,7 @@ namespace RC::GUI
         // Copy current input to buffer if not matching
         if (m_repl_input != repl_input_buffer)
         {
-            strncpy_s(repl_input_buffer, sizeof(repl_input_buffer), m_repl_input.c_str(), _TRUNCATE);
+            std::snprintf(repl_input_buffer, sizeof(repl_input_buffer), "%s", m_repl_input.c_str());
         }
 
         float input_width = ImGui::GetContentRegionAvail().x - 80;
