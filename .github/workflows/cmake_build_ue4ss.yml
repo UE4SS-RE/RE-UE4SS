@@ -117,8 +117,8 @@ jobs:
       - name: Setup Clang-CL
         if: ${{ inputs.use-clang == true }}
         run: |
-          # LLVM is pre-installed on windows-latest, just need to ensure clang-cl is in PATH
-          $llvmPath = "C:\Program Files\LLVM\bin"
+          # Use the Clang that ships with Visual Studio, because the runner's separate LLVM can be too old for the MSVC headers
+          $llvmPath = "${env:VCINSTALLDIR}Tools\Llvm\x64\bin"
           if (Test-Path $llvmPath) {
             Write-Host "Found LLVM at $llvmPath"
             echo "$llvmPath" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
