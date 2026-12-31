@@ -557,6 +557,12 @@ namespace RC::UEGenerator
             write_line();
         }
 
+        auto generate_ue_wrap_type_macro() -> void
+        {
+            write_line(STR("#define UE_WRAP_TYPE(...) __VA_ARGS__"));
+            write_line();
+        }
+
         auto generate_ue_copy_property_custom_macro() -> void
         {
             write_line(STR("#define UE_COPY_PROPERTY_CUSTOM(CXXPropertyName, TypeName, PropertyValueOffset) \\"));
@@ -647,6 +653,7 @@ namespace RC::UEGenerator
             generate_ue_begin_script_function_body_macro();
             generate_ue_begin_native_function_body_macro();
             generate_ue_set_static_self_macro();
+            generate_ue_wrap_type_macro();
             generate_ue_copy_property_custom_macro();
             generate_ue_copy_struct_inner_property_custom_macro();
             generate_ue_copy_out_property_custom_macro();
@@ -2200,7 +2207,7 @@ namespace RC::UEGenerator
                 }
                 else
                 {
-                    write_line(std::format(STR("UE_COPY_PROPERTY_CUSTOM({}, {}, 0x{:X})"),
+                    write_line(std::format(STR("UE_COPY_PROPERTY_CUSTOM({}, UE_WRAP_TYPE({}), 0x{:X})"),
                                            get_sanitized_object_or_property_name(param),
                                            get_property_type_name(param, ufunction, false),
                                            param->GetOffset_Internal()));
