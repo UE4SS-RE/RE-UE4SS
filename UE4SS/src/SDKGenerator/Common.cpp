@@ -120,21 +120,11 @@ namespace RC::UEGenerator
             result_enum_name.erase(0, enum_name_string_split + 2);
         }
 
+        while (true)
         {
-            auto is_num = [] (const auto ch) -> bool {
-                return ch == STR('0') || ch == STR('1')
-                || ch == STR('2') || ch == STR('3')
-                || ch == STR('4') || ch == STR('5')
-                || ch == STR('6') || ch == STR('7')
-                || ch == STR('8') || ch == STR('9');
-            };
-
-            while (true)
-            {
-                if (result_enum_name.empty()) break;
-                if (!is_num(result_enum_name[0])) break;
-                result_enum_name.erase(0, 1);
-            }
+            if (result_enum_name.empty()) break;
+            if (!std::iswdigit(result_enum_name[0])) break;
+            result_enum_name.erase(0, 1);
         }
 
         return result_enum_name;
