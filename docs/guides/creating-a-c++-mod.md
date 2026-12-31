@@ -48,7 +48,7 @@ target_link_libraries(${TARGET} PUBLIC UE4SS)
 ```
 2. Make a file called `dllmain.cpp` in `MyMods/MyAwesomeMod` and put this inside it:
 ```c++
-#include <stdio.h>
+#include <cstdio>
 #include <Mod/CppUserModBase.hpp>
 
 class MyAwesomeMod : public RC::CppUserModBase
@@ -112,7 +112,7 @@ If you chose option `B`, the VS solution will be in the `build` directory.
 ## Part #3
 In this part, we're going to learn how to log to file, and both consoles, as well as find a UObject by name, and log that name.
 1. Add `#include <DynamicOutput/DynamicOutput.hpp>` under `#include <Mod/CppUserModBase.hpp>`.  
-You can now also remove `#include <stdio.h>` because we'll be removing the use of `printf` which was the only thing that required it.
+You can now also remove `#include <cstdio>` because we'll be removing the use of `printf` which was the only thing that required it.
 2. To save some time and annoyance and make the code look a bit better, add this line below all the includes:
 ```c++
 using namespace RC;
@@ -130,14 +130,31 @@ We also get some support for colors via the `LogLevel` enum.
 #include <Unreal/UObject.hpp>
 ```
 5. Let's again utilize the `using namespace` shortcut by adding this below the first one: `using namespace RC::Unreal;`
-6. Override `on_unreal_init` in your mod class, for example below the destructor:
+6. Register a callback for on_unreal_init in the mod constructor using `register_on_unreal_init`, making this the full code for the constructor:
 ```c++
-    auto on_unreal_init() -> void override
+    MyAwesomeMod() : CppUserModBase()
     {
-        // You are allowed to use the 'Unreal' namespace in this function and anywhere else after this function has fired.
-        auto Object = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/CoreUObject.Object"));
-        Output::send<LogLevel::Verbose>(STR("Object Name: {}\n"), Object->GetFullName());
+        ModName = STR("MyAwesomeMod");
+        ModVersion = STR("1.0");
+        ModDescription = STR("This is my awesome mod");
+        ModAuthors = STR("UE4SS Team");
+        // Do not change this unless you want to target a UE4SS version
+        // other than the one you're currently building with somehow.
+        //ModIntendedSDKVersion = STR("2.6");
+        
+        register_on_unreal_init(&on_unreal_init);
+        
+        printf("MyAwesomeMod says hello\n");
     }
+```
+7. Define `on_unreal_init` like this:
+```c++
+static auto on_unreal_init(CppUserModBase* self) -> void
+{
+    // You are allowed to use the 'Unreal' namespace in this function and anywhere else after this function has fired.
+    auto Object = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/CoreUObject.Object"));
+    Output::send<LogLevel::Verbose>(STR("Object Name: {}\n"), Object->GetFullName());
+}
 ```
 Note that `Output::send` doesn't require a `LogLevel` and that we're using `{}` in the format string instead of `%s`.  
 The `Output::send` function uses `std::format` in the back-end so you should do some research around std::format or libfmt if you want to know more about it.
