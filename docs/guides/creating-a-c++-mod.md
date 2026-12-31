@@ -48,7 +48,7 @@ target_link_libraries(${TARGET} PUBLIC UE4SS)
 ```
 2. Make a file called `dllmain.cpp` in `MyMods/MyAwesomeMod` and put this inside it:
 ```c++
-#include <stdio.h>
+#include <cstdio>
 #include <Mod/CppUserModBase.hpp>
 
 class MyAwesomeMod : public RC::CppUserModBase
@@ -112,7 +112,7 @@ If you chose option `B`, the VS solution will be in the `build` directory.
 ## Part #3
 In this part, we're going to learn how to log to file, and both consoles, as well as find a UObject by name, and log that name.
 1. Add `#include <DynamicOutput/DynamicOutput.hpp>` under `#include <Mod/CppUserModBase.hpp>`.  
-You can now also remove `#include <stdio.h>` because we'll be removing the use of `printf` which was the only thing that required it.
+You can now also remove `#include <cstdio>` because we'll be removing the use of `printf` which was the only thing that required it.
 2. To save some time and annoyance and make the code look a bit better, add this line below all the includes:
 ```c++
 using namespace RC;
@@ -149,7 +149,7 @@ We also get some support for colors via the `LogLevel` enum.
 ```
 7. Define `on_unreal_init` like this:
 ```c++
-static auto on_unreal_init(CppModUserBase* self) -> void
+static auto on_unreal_init(CppUserModBase* self) -> void
 {
     // You are allowed to use the 'Unreal' namespace in this function and anywhere else after this function has fired.
     auto Object = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/CoreUObject.Object"));
