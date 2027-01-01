@@ -97,6 +97,8 @@ Fixed return types missing from the CXX headers and Lua types.
 
 Fixed the game not starting when an ini file ended with a comment that had no line break.
 
+Fixed a crash in `StaticFindObject` when the object isn't directly inside the given outer.
+
 ### Live View
 Fixed a crash when watching a function that belongs to a native interface, or that's called without storing its return value. ([UE4SS #1229](https://github.com/UE4SS-RE/RE-UE4SS/issues/1229))  
 
@@ -122,12 +124,26 @@ Fixed the following classes not properly inheriting from `LocalObject`, thus mis
 
 **BREAKING:** Fixed a shared metatable that could leave `BoolProperty` without methods such as `GetFieldMask` or `ObjectProperty` without `GetPropertyClass`. `type()` now returns `"BoolProperty"` instead of `"ObjectProperty"` for a `BoolProperty`. ([UE4SS #1535](https://github.com/UE4SS-RE/RE-UE4SS/pull/1535))
 
+Fixed `DataTable:AddRow` and copying a `UScriptStruct` leaving out the properties that the struct inherits from its parent struct.
+
+Fixed `DataTable:AddRow` writing past the end of the new row if the size of the row struct isn't a multiple of its alignment.
+
 ### C++ API
 Fixed a crash when C++ mods that use hooks or `register_on_*` events were restarted or uninstalled.
 
 Fixed C++ mods not receiving `on_unreal_init`, `on_program_start` and `on_cpp_mods_loaded` when started or restarted on their own from the Mods tab, and `on_program_start` when all mods were restarted. ([UE4SS 4a69a5f](https://github.com/UE4SS-RE/RE-UE4SS/commit/4a69a5f))
 
 Fixed event registrations not getting cleared when a mod is unloaded, which would cause problems when a mod was hot-reloaded. ([UE4SS f2e563d](https://github.com/UE4SS-RE/RE-UE4SS/commit/f2e563d))
+
+Fixed setting the owner of an `FField` writing past the end of the owner and into the next member on UE 5.3+.
+
+Fixed `UDataTable::AddRow` writing past the end of the new row if the size of the row struct isn't a multiple of its alignment.
+
+Fixed `FName::GetPlainNameString` writing past the end of the output buffer.
+
+Fixed `SetActorRotation`, `SetActorLocationAndRotation` and `TeleportTo` setting the wrong rotation in UE5.
+
+Fixed `TArray` using the wrong element size for types that change size between engine versions, such as `FText` and `FVector`.
 
 ### BPModLoader
 
