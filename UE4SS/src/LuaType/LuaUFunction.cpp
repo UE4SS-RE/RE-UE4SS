@@ -12,13 +12,12 @@ namespace RC::LuaType
 {
     auto DynamicUnrealFunctionOutParameters::add(const PropertyAndLuaRefPair param_ref_pair) -> void
     {
-        m_params[m_last] = param_ref_pair;
-        ++m_last;
+        m_params.push_back(param_ref_pair);
     }
 
     auto DynamicUnrealFunctionOutParameters::get(size_t index) -> const PropertyAndLuaRefPair&
     {
-        return m_params[index];
+        return m_params.at(index);
     }
 
     auto DynamicUnrealFunctionOutParameters::get() -> const DynamicUnrealFunctionOutParameters::ParamsArray&

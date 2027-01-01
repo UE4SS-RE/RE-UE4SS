@@ -1,6 +1,6 @@
 #pragma once
 
-#include <array>
+#include <vector>
 
 #include <LuaMadeSimple/LuaMadeSimple.hpp>
 #include <LuaType/LuaUObject.hpp>
@@ -27,8 +27,7 @@ namespace RC::LuaType
     class DynamicUnrealFunctionOutParameters
     {
       private:
-        size_t m_last{0};
-        using ParamsArray = std::array<PropertyAndLuaRefPair, 10>;
+        using ParamsArray = std::vector<PropertyAndLuaRefPair>;
         ParamsArray m_params;
 
       public:
