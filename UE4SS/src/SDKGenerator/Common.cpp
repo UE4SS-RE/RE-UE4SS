@@ -122,11 +122,7 @@ namespace RC::UEGenerator
 
         while (true)
         {
-            if (result_enum_name.empty())
-            {
-                break;
-            }
-            if (!std::iswdigit(result_enum_name[0]))
+            if (result_enum_name.empty() || !std::iswdigit(result_enum_name[0]))
             {
                 break;
             }
