@@ -93,6 +93,8 @@ Fixed FMemory::QuantizeSize in engine versions <=4.10 ([UEPseudo d4c0e0b](https:
 
 Fixed return types missing from the CXX headers and Lua types.
 
+Fixed the game not starting when an ini file ended with a comment that had no line break.
+
 ### Live View
 Fixed a crash when watching a function that belongs to a native interface, or that's called without storing its return value. ([UE4SS #1229](https://github.com/UE4SS-RE/RE-UE4SS/issues/1229))  
 
