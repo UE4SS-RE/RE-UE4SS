@@ -557,6 +557,12 @@ namespace RC::UEGenerator
             write_line();
         }
 
+        auto generate_ue_wrap_type_macro() -> void
+        {
+            write_line(STR("#define UE_WRAP_TYPE(...) __VA_ARGS__"));
+            write_line();
+        }
+
         auto generate_ue_copy_property_custom_macro() -> void
         {
             write_line(STR("#define UE_COPY_PROPERTY_CUSTOM(CXXPropertyName, TypeName, PropertyValueOffset) \\"));
@@ -636,6 +642,7 @@ namespace RC::UEGenerator
 
         auto generate_ue_with_outer_macro() -> void
         {
+            write_line(STR("// For backward compatibility; new code should use UE_WRAP_TYPE"));
             write_line(STR("#define UE_WITH_OUTER(Outer, ...) Outer __VA_OPT__(<__VA_ARGS__>)"));
             write_line();
         }
@@ -647,6 +654,7 @@ namespace RC::UEGenerator
             generate_ue_begin_script_function_body_macro();
             generate_ue_begin_native_function_body_macro();
             generate_ue_set_static_self_macro();
+            generate_ue_wrap_type_macro();
             generate_ue_copy_property_custom_macro();
             generate_ue_copy_struct_inner_property_custom_macro();
             generate_ue_copy_out_property_custom_macro();
@@ -1950,6 +1958,8 @@ namespace RC::UEGenerator
                 name = generic_type->GetName();
             }
             name.erase(std::remove(name.begin(), name.end(), STR(' ')), name.end());
+            name.erase(std::remove(name.begin(), name.end(), STR('?')), name.end());
+            name.erase(std::remove(name.begin(), name.end(), STR('/')), name.end());
             if constexpr (std::is_convertible_v<T, FProperty>)
             {
                 if (struct_context)
@@ -2187,7 +2197,7 @@ namespace RC::UEGenerator
                     {
                         for (const auto& inner_param : TFieldRange<FProperty>(the_struct, EFieldIterationFlags::IncludeDeprecated))
                         {
-                            write_line(std::format(STR("UE_COPY_STRUCT_INNER_PROPERTY_CUSTOM({}, {}.{}, 0x{:X}, 0x{:X})"),
+                            write_line(std::format(STR("UE_COPY_STRUCT_INNER_PROPERTY_CUSTOM(UE_WRAP_TYPE({}), {}.{}, 0x{:X}, 0x{:X})"),
                                                    get_property_type_name(inner_param, the_struct, false),
                                                    get_sanitized_object_or_property_name(param),
                                                    get_sanitized_object_or_property_name(inner_param),
@@ -2198,7 +2208,7 @@ namespace RC::UEGenerator
                 }
                 else
                 {
-                    write_line(std::format(STR("UE_COPY_PROPERTY_CUSTOM({}, {}, 0x{:X})"),
+                    write_line(std::format(STR("UE_COPY_PROPERTY_CUSTOM({}, UE_WRAP_TYPE({}), 0x{:X})"),
                                            get_sanitized_object_or_property_name(param),
                                            get_property_type_name(param, ufunction, false),
                                            param->GetOffset_Internal()));
@@ -2218,22 +2228,6 @@ namespace RC::UEGenerator
             }
         }
 
-        auto get_outered_type_name(FProperty* property, UObject* class_context) -> StringType
-        {
-            StringType type_name{};
-            if (auto as_map_property = CastField<FMapProperty>(property); as_map_property)
-            {
-                type_name = std::format(STR("UE_WITH_OUTER(TMap, {}, {})"),
-                                        get_property_type_name(as_map_property->GetKeyProp(), class_context, false),
-                                        get_property_type_name(as_map_property->GetValueProp(), class_context, false));
-                return type_name;
-            }
-            else
-            {
-                return get_property_type_name(property, class_context, false);
-            }
-        }
-
         auto generate_copy_out_property_macro_calls(UFunction* ufunction) -> void
         {
             for (const auto& param : TFieldRange<FProperty>(ufunction, EFieldIterationFlags::IncludeDeprecated))
@@ -2243,9 +2237,9 @@ namespace RC::UEGenerator
                     continue;
                 }
 
-                write_line(std::format(STR("UE_COPY_OUT_PROPERTY_CUSTOM({}, {}, 0x{:X})"),
+                write_line(std::format(STR("UE_COPY_OUT_PROPERTY_CUSTOM({}, UE_WRAP_TYPE({}), 0x{:X})"),
                                        get_sanitized_object_or_property_name(param),
-                                       get_outered_type_name(param, ufunction),
+                                       get_property_type_name(param, ufunction, false),
                                        param->GetOffset_Internal()));
             }
         }
@@ -2257,8 +2251,8 @@ namespace RC::UEGenerator
             {
                 return;
             }
-            write_line(std::format(STR("UE_RETURN_PROPERTY_CUSTOM({}, 0x{:X})"),
-                                   get_outered_type_name(return_property, ufunction),
+            write_line(std::format(STR("UE_RETURN_PROPERTY_CUSTOM(UE_WRAP_TYPE({}), 0x{:X})"),
+                                   get_property_type_name(return_property, ufunction, false),
                                    return_property->GetOffset_Internal()));
         }
 
