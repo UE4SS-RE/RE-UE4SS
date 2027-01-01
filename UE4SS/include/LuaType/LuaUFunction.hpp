@@ -1,10 +1,10 @@
 #pragma once
 
-#include <vector>
-
 #include <LuaMadeSimple/LuaMadeSimple.hpp>
 #include <LuaType/LuaUObject.hpp>
 #include <LuaType/LuaUStruct.hpp>
+#include <Unreal/Core/Containers/Array.hpp>
+#include <Unreal/Core/Containers/ContainerAllocationPolicies.hpp>
 
 namespace RC::Unreal
 {
@@ -27,7 +27,8 @@ namespace RC::LuaType
     class DynamicUnrealFunctionOutParameters
     {
       private:
-        using ParamsArray = std::vector<PropertyAndLuaRefPair>;
+        // The heap is only used if there are more params than this.
+        using ParamsArray = Unreal::TArray<PropertyAndLuaRefPair, Unreal::TInlineAllocator<32>>;
         ParamsArray m_params;
 
       public:
