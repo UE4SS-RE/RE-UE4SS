@@ -2,9 +2,16 @@
 #include <future>
 #include <regex>
 
+#ifdef _WIN32
 #define NOMINMAX
 #include <Windows.h>
 #include <Psapi.h>
+#else
+#include <cctype>
+#include <cstdint>
+#include <link.h>
+#endif
+#include <algorithm>
 
 #include <fmt/core.h>
 #include <Profiler/Profiler.hpp>
@@ -19,6 +26,68 @@ namespace RC
     SinglePassScanner::ScanMethod SinglePassScanner::m_scan_method = ScanMethod::Scalar;
     uint32_t SinglePassScanner::m_multithreading_module_size_threshold = 0x1000000;
     std::mutex SinglePassScanner::m_scanner_mutex{};
+
+#ifdef __linux__
+    // Stand-ins for the Windows types and calls that the scanner is written against.
+    using DWORD = uint32_t;
+    using MODULEINFO = LINUX_MODULEINFO;
+
+    static constexpr DWORD MEM_COMMIT = 0x1000;
+    static constexpr DWORD PAGE_NOACCESS = 0x01;
+    static constexpr DWORD PAGE_READONLY = 0x02;
+    static constexpr DWORD PAGE_READWRITE = 0x04;
+    static constexpr DWORD PAGE_WRITECOPY = 0x08;
+    static constexpr DWORD PAGE_EXECUTE_READ = 0x20;
+    static constexpr DWORD PAGE_EXECUTE_READWRITE = 0x40;
+    static constexpr DWORD PAGE_EXECUTE_WRITECOPY = 0x80;
+    static constexpr DWORD PAGE_GUARD = 0x100;
+
+    struct MEMORY_BASIC_INFORMATION
+    {
+        void* BaseAddress{};
+        size_t RegionSize{};
+        DWORD State{};
+        DWORD Protect{};
+    };
+
+    static auto GetSystemInfo(SYSTEM_INFO* info) -> void
+    {
+        info->lpMinimumApplicationAddress = reinterpret_cast<void*>(0x10000);
+        info->lpMaximumApplicationAddress = reinterpret_cast<void*>(0x7FFFFFFEFFFF);
+    }
+
+    // Only knows about the readable segments of the modules in SigScannerStaticData.
+    // Everything else is reported as one inaccessible region up to the next segment.
+    static auto VirtualQuery(const uint8_t* address, MEMORY_BASIC_INFORMATION* out, size_t) -> size_t
+    {
+        const auto target = reinterpret_cast<uintptr_t>(address);
+        uintptr_t next_segment = UINTPTR_MAX;
+        for (const auto& module : SigScannerStaticData::m_modules_info.array)
+        {
+            for (const auto& [segment, size, flags] : module.readable_segments)
+            {
+                const auto start = reinterpret_cast<uintptr_t>(segment);
+                if (target >= start && target < start + size)
+                {
+                    out->BaseAddress = segment;
+                    out->RegionSize = size;
+                    out->State = MEM_COMMIT;
+                    out->Protect = flags & PF_X ? PAGE_EXECUTE_READ : flags & PF_W ? PAGE_READWRITE : PAGE_READONLY;
+                    return sizeof(*out);
+                }
+                if (start > target && start < next_segment)
+                {
+                    next_segment = start;
+                }
+            }
+        }
+        out->BaseAddress = const_cast<uint8_t*>(address);
+        out->RegionSize = next_segment - target;
+        out->State = 0;
+        out->Protect = PAGE_NOACCESS;
+        return sizeof(*out);
+    }
+#endif
 
     static auto ConvertHexCharToInt(char ch) -> int
     {
@@ -62,7 +131,7 @@ namespace RC
         return vector_of_signatures;
     }
 
-    auto SinglePassScanner::string_scan(std::wstring_view string_to_scan_for, ScanTarget scan_target) -> void*
+    auto SinglePassScanner::string_scan(StringViewType string_to_scan_for, ScanTarget scan_target) -> void*
     {
         auto module = SigScannerStaticData::m_modules_info[scan_target];
 
@@ -88,8 +157,8 @@ namespace RC
 
                 for (uint8_t* region_start = static_cast<uint8_t*>(memory_info.BaseAddress); region_start < region_end; ++region_start)
                 {
-                    // Check boundaries - string_to_scan_for.size() is character count, need to multiply by sizeof(wchar_t) for bytes
-                    size_t string_size_bytes = string_to_scan_for.size() * sizeof(wchar_t);
+                    // Check boundaries - string_to_scan_for.size() is character count, need to multiply by sizeof(CharType) for bytes
+                    size_t string_size_bytes = string_to_scan_for.size() * sizeof(CharType);
                     if (region_start > end_address || 
                         region_start + string_size_bytes > end_address ||
                         region_start + string_size_bytes > region_end)
@@ -97,7 +166,7 @@ namespace RC
                         break;
                     }
 
-                    std::wstring_view maybe_string = std::wstring_view(reinterpret_cast<const wchar_t*>(region_start), string_to_scan_for.size());
+                    StringViewType maybe_string = StringViewType(reinterpret_cast<const CharType*>(region_start), string_to_scan_for.size());
                     if (maybe_string == string_to_scan_for)
                     {
                         address_found = region_start;
@@ -305,8 +374,8 @@ namespace RC
 
                             for (size_t sig_i = 0; sig_i < sig.size(); sig_i += 2)
                             {
-                                if (sig.at(sig_i) != -1 && sig.at(sig_i) != HI_NIBBLE(*(byte*)(region_start + (sig_i / 2))) ||
-                                    sig.at(sig_i + 1) != -1 && sig.at(sig_i + 1) != LO_NIBBLE(*(byte*)(region_start + (sig_i / 2))))
+                                if (sig.at(sig_i) != -1 && sig.at(sig_i) != HI_NIBBLE(*(uint8_t*)(region_start + (sig_i / 2))) ||
+                                    sig.at(sig_i + 1) != -1 && sig.at(sig_i + 1) != LO_NIBBLE(*(uint8_t*)(region_start + (sig_i / 2))))
                                 {
                                     break;
                                 }

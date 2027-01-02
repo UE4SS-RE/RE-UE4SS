@@ -20,7 +20,7 @@ namespace RC::GUI::Filter
                 {
                     continue;
                 }
-                const auto property_name = FName(FromCharTypePtr<TCHAR>(property_string.c_str()));
+                const auto property_name = FName(FromCharTypePtr<Unreal::TCHAR>(property_string.c_str()));
                 const auto as_struct = object->IsA<UStruct>() ? static_cast<UStruct*>(object) : object->GetClassPrivate();
                 FProperty* found_property{};
                 for (FProperty* property : TFieldRange<FProperty>(as_struct, EFieldIterationFlags::IncludeDeprecated))

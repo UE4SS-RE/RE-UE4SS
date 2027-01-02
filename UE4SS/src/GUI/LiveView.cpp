@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cstring>
 #include <format>
 #include <limits>
 #include <memory>
@@ -435,7 +436,7 @@ namespace RC::GUI
                                     File::CreateIfNonExistent::Yes);
         if (auto result = glz::write<glz::opts{.prettify = true}>(json); result.has_value())
         {
-            json_file.write_string_to_file(to_wstring(result.value()));
+            json_file.write_string_to_file(ensure_str(result.value()));
         }
     }
 
@@ -457,7 +458,7 @@ namespace RC::GUI
             {
                 throw std::runtime_error{fmt::format("Invalid {} in 'filters.meta.json'", to_string(type))};
             }
-            list.emplace_back(to_wstring(item.get<std::string>()));
+            list.emplace_back(ensure_str(item.get<std::string>()));
         }
         for (const auto& class_name : list)
         {
@@ -762,8 +763,8 @@ namespace RC::GUI
                 throw std::runtime_error{"Invalid watch in 'watches.meta.json'"};
             }
             const auto& json_watch_object = element.get<glz::generic::object_t>();
-            auto acquisition_id = to_wstring(json_watch_object.at("AcquisitionID").get<std::string>());
-            auto property_name = to_wstring(json_watch_object.at("PropertyName").get<std::string>());
+            auto acquisition_id = ensure_str(json_watch_object.at("AcquisitionID").get<std::string>());
+            auto property_name = ensure_str(json_watch_object.at("PropertyName").get<std::string>());
             auto acquisition_method =
                     static_cast<LiveView::Watch::AcquisitionMethod>(json_watch_object.at("AcquisitionMethod").as<int64_t>());
             auto watch_type = static_cast<LiveView::Watch::Type>(json_watch_object.at("WatchType").as<int64_t>());
@@ -842,7 +843,7 @@ namespace RC::GUI
                                     File::CreateIfNonExistent::Yes);
         if (auto result = glz::write<glz::opts{.prettify = true}>(json); result.has_value())
         {
-            json_file.write_string_to_file(to_wstring(result.value()));
+            json_file.write_string_to_file(ensure_str(result.value()));
         }
     }
 
@@ -895,10 +896,7 @@ namespace RC::GUI
     LiveView::LiveView() : m_function_caller_widget(new UFunctionCallerWidget{})
     {
         m_search_by_name_buffer = new char[m_search_buffer_capacity];
-        strncpy_s(m_search_by_name_buffer,
-                  m_default_search_buffer.size() + sizeof(char),
-                  m_default_search_buffer.data(),
-                  m_default_search_buffer.size() + sizeof(char));
+        std::memcpy(m_search_by_name_buffer, m_default_search_buffer.data(), m_default_search_buffer.size() + sizeof(char));
 
         s_reference_finder_widget = new ReferenceFinderWidget{};
         s_live_view = this;
@@ -1324,7 +1322,7 @@ namespace RC::GUI
         {
             if (ImGui::IsItemClicked())
             {
-                printf_s("Clicked: %S\n", FromCharTypePtr<wchar_t>(ustruct->GetFullName().c_str()));
+                printf("Clicked: %s\n", to_string(ustruct->GetFullName()).c_str());
                 select_object(0, ustruct->GetObjectItem(), ustruct, AffectsHistory::Yes);
             }
         }
@@ -1613,7 +1611,7 @@ namespace RC::GUI
         if (ImGui::IsItemHovered())
         {
             ImGui::BeginTooltip();
-            ImGui::Text("%S", property->GetFullName().c_str());
+            ImGui::Text("%s", to_string(property->GetFullName()).c_str());
             ImGui::Separator();
             ImGui::Text("Offset: 0x%X", property->GetOffset_Internal());
             ImGui::Text("Size: 0x%X", property->GetSize());
@@ -1702,7 +1700,7 @@ namespace RC::GUI
             ++index;
 
             ImGui::TableNextColumn();
-            ImGui::Text("%S", enum_name.c_str());
+            ImGui::Text("%s", to_string(enum_name).c_str());
             if (ImGui::BeginPopupContextItem(to_string(fmt::format(STR("context-menu-{}"), enum_name)).c_str()))
             {
                 if (ImGui::MenuItem("Copy name"))
@@ -1718,7 +1716,7 @@ namespace RC::GUI
             }
 
             ImGui::TableNextColumn();
-            ImGui::Text("%S", enum_friendly_name.c_str());
+            ImGui::Text("%s", to_string(enum_friendly_name).c_str());
 
             ImGui::TableNextColumn();
             ImGui::Text("%lld", name.Value);
@@ -2110,7 +2108,7 @@ namespace RC::GUI
             ImGui::EndPopup();
         }
         ImGui::Text("ClassPrivate: %s", to_string(object->GetClassPrivate()->GetName()).c_str());
-        ImGui::Text("Path: %S", object->GetPathName().c_str());
+        ImGui::Text("Path: %s", to_string(object->GetPathName()).c_str());
         render_flags<ObjectFlagsStringifier>(object, "ObjectFlags");
         if (auto as_class = Cast<UClass>(object); as_class)
         {
@@ -2161,7 +2159,7 @@ namespace RC::GUI
                     auto supers_super = *supers_super_it;
                     super_size -= supers_super->GetPropertiesSize();
                 }
-                ImGui::Text("%S: 0x%X (0x%X)", super->GetName().c_str(), super_size, super->GetPropertiesSize());
+                ImGui::Text("%s: 0x%X (0x%X)", to_string(super->GetName()).c_str(), super_size, super->GetPropertiesSize());
             }
 
             ImGui::Unindent();
@@ -2191,7 +2189,7 @@ namespace RC::GUI
         bool tried_to_open_nullptr_property{};
         auto property_full_name = property->GetFullName();
 
-        ImGui::Text("Selected: %S", property->GetName().c_str());
+        ImGui::Text("Selected: %s", to_string(property->GetName()).c_str());
         ImGui::Text("Address: %016llX", std::bit_cast<uintptr_t>(property));
         if (ImGui::BeginPopupContextItem(to_string(property_full_name).c_str()))
         {
@@ -2201,8 +2199,8 @@ namespace RC::GUI
             }
             ImGui::EndPopup();
         }
-        ImGui::Text("Class: %S", property->GetClass().GetName().c_str());
-        ImGui::Text("Path: %S", property->GetPathName().c_str());
+        ImGui::Text("Class: %s", to_string(property->GetClass().GetName()).c_str());
+        ImGui::Text("Path: %s", to_string(property->GetPathName()).c_str());
 
         ImGui::Separator();
 
@@ -2266,7 +2264,7 @@ namespace RC::GUI
         ImGui::Unindent();
         ImGui::Text("RepIndex: %i (0x%X)", property->GetRepIndex(), property->GetRepIndex());
         ImGui::Text("OffsetInternal: %i (0x%X)", property->GetOffset_Internal(), property->GetOffset_Internal());
-        ImGui::Text("RepNotifyFunc: %S", property->GetRepNotifyFunc().ToString().c_str());
+        ImGui::Text("RepNotifyFunc: %s", to_string(property->GetRepNotifyFunc().ToString()).c_str());
         if (ImGui::IsItemHovered())
         {
             ImGui::BeginTooltip();
@@ -2275,7 +2273,7 @@ namespace RC::GUI
         }
 
         auto render_property_pointer = [](std::string_view pointer_name, FProperty* property) {
-            ImGui::Text("%s: %p %S", pointer_name.data(), property, property ? property->GetFullName().c_str() : STR("None"));
+            ImGui::Text("%s: %p %s", pointer_name.data(), property, property ? to_string(property->GetFullName()).c_str() : "None");
             return property;
         };
         int go_to_property_menu_count{};
@@ -2468,13 +2466,13 @@ namespace RC::GUI
         if (LiveView::s_apply_search_filters_when_not_searching)
         {
             static constexpr auto message = std::string_view{"Searching is disabled while 'Apply filters when not searching' is enabled.'"};
-            strncpy_s(data->Buf, message.size() + 1, message.data(), message.size() + 1);
+            std::memcpy(data->Buf, message.data(), message.size() + 1);
             data->BufTextLen = message.size();
             data->BufDirty = true;
         }
         if (typed_this->was_search_field_clear_requested() && !typed_this->was_search_field_cleared())
         {
-            strncpy_s(data->Buf, 1, "", 1);
+            data->Buf[0] = '\0';
             data->BufTextLen = 0;
             data->BufDirty = true;
             typed_this->set_search_field_cleared(true);
@@ -3346,10 +3344,7 @@ namespace RC::GUI
 
         if (!m_is_searching_by_name && m_search_field_clear_requested && !ImGui::IsItemActive())
         {
-            strncpy_s(m_search_by_name_buffer,
-                      m_default_search_buffer.size() + sizeof(char),
-                      m_default_search_buffer.data(),
-                      m_default_search_buffer.size() + sizeof(char));
+            std::memcpy(m_search_by_name_buffer, m_default_search_buffer.data(), m_default_search_buffer.size() + sizeof(char));
             m_search_field_clear_requested = false;
             m_search_field_cleared = false;
         }
@@ -3635,7 +3630,7 @@ namespace RC::GUI
                     ImGui::PopStyleVar();
 
                     ImGui::TableNextColumn();
-                    ImGui::Text("%S.%S", watch.object_name.c_str(), watch.property_name.c_str());
+                    ImGui::Text("%s.%s", to_string(watch.object_name).c_str(), to_string(watch.property_name).c_str());
 
                     // Per-row right-click context menu
                     if (ImGui::BeginPopupContextItem(

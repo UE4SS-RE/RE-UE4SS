@@ -20,6 +20,7 @@
 #include <File/Macros.hpp>
 #include <Helpers/String.hpp>
 #include <JMapGenerator/JMapGenerator.hpp>
+#include <SigScanner/SinglePassSigScanner.hpp>
 #include <UE4SSProgram.hpp>
 #include <Unreal/CoreUObject/UObject/Class.hpp>
 #include <Unreal/CoreUObject/UObject/UnrealType.hpp>
@@ -36,6 +37,7 @@
 #include <Unreal/UnrealFlags.hpp>
 #include <Unreal/UnrealVersion.hpp>
 
+#ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
@@ -43,6 +45,8 @@
 #define NOMINMAX
 #endif
 #include <Windows.h>
+#include <Psapi.h>
+#endif
 
 // Dumps reflection data to the .jmap JSON format (https://github.com/trumank/jmap).
 // The output mirrors the layout produced by jmap_dumper/serde so existing jmap consumers
@@ -716,6 +720,7 @@ namespace RC::JMapGenerator
                     }
                 }
 
+#ifdef _WIN32
                 MEMORY_BASIC_INFORMATION info{};
                 if (VirtualQuery(reinterpret_cast<LPCVOID>(address), &info, sizeof(info)) == 0)
                 {
@@ -732,7 +737,33 @@ namespace RC::JMapGenerator
                 }
                 auto [inserted, _] = m_regions.insert_or_assign(region.base, region);
                 return &inserted->second;
+#else
+                if (!m_regions.empty())
+                {
+                    return nullptr;
+                }
+                read_regions();
+                return m_regions.empty() ? nullptr : query(address);
+#endif
             }
+
+#ifndef _WIN32
+            auto read_regions() -> void
+            {
+                std::ifstream maps{"/proc/self/maps"};
+                std::string line{};
+                while (std::getline(maps, line))
+                {
+                    unsigned long long base{};
+                    unsigned long long end{};
+                    char protect[5]{};
+                    if (std::sscanf(line.c_str(), "%llx-%llx %4s", &base, &end, protect) == 3)
+                    {
+                        m_regions.insert_or_assign(base, Region{base, end, protect[0] == 'r', protect[2] == 'x'});
+                    }
+                }
+            }
+#endif
 
             std::map<uint64_t, Region> m_regions{};
         };
@@ -1938,7 +1969,11 @@ namespace RC::JMapGenerator
         {
             std::time_t now = std::time(nullptr);
             std::tm utc{};
+#ifdef _WIN32
             gmtime_s(&utc, &now);
+#else
+            gmtime_r(&now, &utc);
+#endif
             char buf[32];
             std::strftime(buf, sizeof(buf), "%Y-%m-%dT%H:%M:%SZ", &utc);
             return buf;
@@ -1993,11 +2028,7 @@ namespace RC::JMapGenerator
             std::string game_name = to_utf8_string(*UKismetSystemLibrary::GetGameName());
             auto build_change_list = parse_build_change_list(engine_version);
 
-            wchar_t module_path[MAX_PATH]{};
-            GetModuleFileNameW(nullptr, module_path, MAX_PATH);
-            std::wstring module_path_wide{module_path};
-            auto separator = module_path_wide.find_last_of(L"/\\");
-            std::string source = to_utf8_string(separator == std::wstring::npos ? module_path_wide : module_path_wide.substr(separator + 1));
+            std::string source = to_utf8_string(std::filesystem::path{UE4SSProgram::get_program().get_game_executable_path()}.filename());
 
             JsonObject metadata{};
             metadata.add("tool", "UE4SS JMapGenerator (https://github.com/UE4SS-RE/RE-UE4SS)");
@@ -2022,7 +2053,7 @@ namespace RC::JMapGenerator
             std::ofstream file{output_path, std::ios::binary};
             if (!file)
             {
-                Output::send<LogLevel::Error>(STR("[JMapGenerator] Failed to open output file: {}\n"), output_path.wstring());
+                Output::send<LogLevel::Error>(STR("[JMapGenerator] Failed to open output file: {}\n"), ensure_str(output_path));
                 return;
             }
 
@@ -2030,7 +2061,7 @@ namespace RC::JMapGenerator
             sink.append("{\n  \"metadata\": ");
             write_json(sink, JsonValue{std::move(metadata)}, 1);
             sink.append(",\n  \"image_base_address\": ");
-            json_escape_to(sink, hex_address(reinterpret_cast<uint64_t>(GetModuleHandleW(nullptr))));
+            json_escape_to(sink, hex_address(reinterpret_cast<uint64_t>(SigScannerStaticData::m_modules_info[ScanTarget::MainExe].lpBaseOfDll)));
             if (auto engine_offsets = build_engine_offsets(); !engine_offsets.members.empty())
             {
                 sink.append(",\n  \"engine_offsets\": ");
@@ -2092,7 +2123,7 @@ namespace RC::JMapGenerator
             file.flush();
 
             Output::send(STR("[JMapGenerator] Dump complete: {} objects, {} vtables, {} warnings\n"), m_objects.size(), vtables.size(), m_warning_count);
-            Output::send(STR("[JMapGenerator] Output file: {}\n"), output_path.wstring());
+            Output::send(STR("[JMapGenerator] Output file: {}\n"), ensure_str(output_path));
         }
 
         // FName's alignment is fixed at compile time (FNAME_ALIGN8), while the engine's real layout is

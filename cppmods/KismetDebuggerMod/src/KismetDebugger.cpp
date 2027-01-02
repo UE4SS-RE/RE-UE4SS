@@ -79,8 +79,8 @@ namespace RC::GUI::KismetDebuggerMod
     }
 
     template <unsigned N> void hook_all() {
-        GNativesOriginal[N - 1] = GNatives_Internal[N - 1];
-        GNatives_Internal[N - 1] = &hook_expr<N - 1>;
+        GNativesOriginal[N - 1] = GetGNativesEntry(N - 1);
+        GetGNativesEntry(N - 1) = &hook_expr<N - 1>;
         hook_all<N - 1>();
     }
     template <> void hook_all<0>() {}
@@ -230,7 +230,7 @@ namespace RC::GUI::KismetDebuggerMod
         {
             for (int i = 0; i < EExprToken::EX_Max; i++)
             {
-                GNatives_Internal[i] = GNativesOriginal[i];
+                GetGNativesEntry(i) = GNativesOriginal[i];
             }
             is_hooked = false;
             should_pause = false;
@@ -285,7 +285,7 @@ namespace RC::GUI::KismetDebuggerMod
     {
         for (int i = 0; i < EExprToken::EX_Max; i++)
         {
-            GNatives_Internal[i] = GNativesOriginal[i];
+            GetGNativesEntry(i) = GNativesOriginal[i];
         }
         is_hooked = false;
         should_pause = false;
@@ -441,7 +441,7 @@ namespace RC::GUI::KismetDebuggerMod
                         auto container_ptr = property->ContainerPtrToValuePtr<void*>(context->stack->Locals());
                         property->ExportTextItem(text, container_ptr, container_ptr, static_cast<UObject*>(node), NULL);
 
-                        ImGui::Text("%s = %S", to_string(property->GetName()).c_str(), *text);
+                        ImGui::Text("%s = %s", to_string(property->GetName()).c_str(), to_string(*text).c_str());
                         try_rendering_property_context_menu(node, property_count, property, EX_Nothing, context->stack->Locals());
                         ++property_count;
                     }
@@ -859,7 +859,7 @@ namespace RC::GUI::KismetDebuggerMod
                 auto container_ptr = property->ContainerPtrToValuePtr<void*>(stack->Locals());
                 property->ExportTextItem(text, container_ptr, container_ptr, static_cast<UObject*>(stack->Node()), NULL);
 
-                ImGui::Text("= %S", *text);
+                ImGui::Text("= %s", to_string(*text).c_str());
 
                 ImGui::EndTooltip();
             }

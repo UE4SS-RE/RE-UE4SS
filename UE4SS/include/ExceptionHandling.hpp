@@ -12,7 +12,7 @@
     }                                                                                                                                                          \
     else                                                                                                                                                       \
     {                                                                                                                                                          \
-        printf_s("Internal Error: %s\n", e.what());                                                                                                            \
+        printf("Internal Error: %s\n", e.what());                                                                                                            \
     }
 
 #ifndef SEH_DISABLE

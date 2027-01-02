@@ -59,18 +59,22 @@ namespace RC::UEGenerator
         std::optional<PropertyInfo> return_value{};
     };
 
-    struct GeneratedFile
+    // UEHeaderGenerator.hpp has another type with this name, so this one must stay private to this file.
+    namespace
     {
-        std::filesystem::path primary_file_name;
-        std::filesystem::path secondary_file_name;
-        std::vector<File::StringType> ordered_primary_file_contents;
-        std::vector<File::StringType> ordered_secondary_file_contents;
-        File::StringType package_name;
-        File::Handle primary_file;
-        File::Handle secondary_file;
-        bool primary_file_has_no_contents;
-        bool secondary_file_has_no_contents;
-    };
+        struct GeneratedFile
+        {
+            std::filesystem::path primary_file_name;
+            std::filesystem::path secondary_file_name;
+            std::vector<File::StringType> ordered_primary_file_contents;
+            std::vector<File::StringType> ordered_secondary_file_contents;
+            File::StringType package_name;
+            File::Handle primary_file;
+            File::Handle secondary_file;
+            bool primary_file_has_no_contents;
+            bool secondary_file_has_no_contents;
+        };
+    } // namespace
 
     auto generate_tab(size_t num_tabs = 1) -> File::StringType
     {
@@ -905,10 +909,10 @@ namespace RC::UEGenerator
                         {
                             int32_t last_property_size = last_property_in_this_class->get_size();
                             int32_t padding_size = first_property_offset - (last_property_offset + last_property_size);
-                            printf_s("class_size: %X\n", class_size);
-                            printf_s("first_property->get_size(): %X\n", first_property->get_size());
-                            printf_s("last_property_offset: %X\n", last_property_offset);
-                            printf_s("first_property_offset: %X\n", first_property_offset);
+                            printf("class_size: %X\n", class_size);
+                            printf("first_property->get_size(): %X\n", first_property->get_size());
+                            printf("last_property_offset: %X\n", last_property_offset);
+                            printf("first_property_offset: %X\n", first_property_offset);
 
                             auto padding_part_one = fmt::format(STR("{}char {}[0x{:X}];"), generate_tab(), fmt::format(STR("padding_{}"), num_padding_elements), padding_size);
                             out.append(fmt::format(STR("{:85} // 0x{:04X} (size: 0x{:X})\n"), padding_part_one, last_property_offset + last_property_size, padding_size));

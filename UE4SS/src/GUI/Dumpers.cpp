@@ -524,17 +524,17 @@ namespace RC::GUI::Dumpers
     static auto sdk_backend_from_ascii(const UEGenerator::SDKBackendSettings_ASCII& settings_ascii) -> UEGenerator::SDKBackendSettings
     {
         UEGenerator::SDKBackendSettings settings{};
-        settings.IncludePrefix = to_wstring(settings_ascii.IncludePrefix.value);
-        settings.HeaderFileExtension = to_wstring(settings_ascii.HeaderFileExtension.value);
-        settings.UnrealImplementationNamespace = to_wstring(settings_ascii.UnrealImplementationNamespace.value);
-        settings.SDKNamespace = to_wstring(settings_ascii.SDKNamespace.value);
+        settings.IncludePrefix = ensure_str(settings_ascii.IncludePrefix.value);
+        settings.HeaderFileExtension = ensure_str(settings_ascii.HeaderFileExtension.value);
+        settings.UnrealImplementationNamespace = ensure_str(settings_ascii.UnrealImplementationNamespace.value);
+        settings.SDKNamespace = ensure_str(settings_ascii.SDKNamespace.value);
         for (const auto& setting : settings_ascii.ExcludedTypes.value)
         {
-            settings.ExcludedTypes.emplace(to_wstring(setting));
+            settings.ExcludedTypes.emplace(ensure_str(setting));
         }
         for (const auto& [key, value] : settings_ascii.UnreflectedTypes.value)
         {
-            settings.UnreflectedTypes.emplace(to_wstring(key), to_wstring(value));
+            settings.UnreflectedTypes.emplace(ensure_str(key), ensure_str(value));
         }
         return settings;
     }
@@ -582,7 +582,7 @@ namespace RC::GUI::Dumpers
             if (ec)
             {
                 Output::send<LogLevel::Error>(STR("Error '{}' while reading the built-in SDK generator backend\n"),
-                                              to_wstring(glz::format_error(ec, settings_buffer)));
+                                              ensure_str(glz::format_error(ec, settings_buffer)));
             }
             else
             {
@@ -609,8 +609,8 @@ namespace RC::GUI::Dumpers
             if (ec)
             {
                 Output::send<LogLevel::Error>(STR("Error '{}' while trying to read JSON: '{}'\n"),
-                                              to_wstring(glz::format_error(ec, settings_buffer)),
-                                              item.path().wstring());
+                                              ensure_str(glz::format_error(ec, settings_buffer)),
+                                              ensure_str(item.path()));
                 continue;
             }
 
